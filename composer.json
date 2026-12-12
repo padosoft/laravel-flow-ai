@@ -1,6 +1,6 @@
 {
     "name": "padosoft/laravel-flow-ai",
-    "description": "Agentic AI layer for padosoft/laravel-flow: LLM prompt nodes, MCP client and server (expose flows as MCP tools), bounded agent nodes, AI flow builder and Flow Advisor. Part of the Laravel Flow 2.0 suite.",
+    "description": "Agentic AI layer for padosoft/laravel-flow: LLM prompt nodes, MCP client and server (expose flows as MCP tools), bounded agent nodes, AI flow builder and Flow Advisor. Part of the Laravel Flow 3.0 suite.",
     "type": "library",
     "license": "Apache-2.0",
     "keywords": [
@@ -20,9 +20,9 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "illuminate/support": "^13.0",
-        "padosoft/laravel-flow": "^2.4"
+        "padosoft/laravel-flow": "^3.0"
     },
     "require-dev": {
         "laravel/pint": "^1.18",
@@ -31,6 +31,18 @@
         "phpunit/phpunit": "^11.5|^12.5",
         "laravel/ai": "^0.11"
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../laravel-flow",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "padosoft/laravel-flow": "3.0.0"
+                }
+            }
+        }
+    ],
     "autoload": {
         "psr-4": {
             "Padosoft\\LaravelFlowAI\\": "src/"

@@ -30,7 +30,6 @@ final class LaravelAiDriverTest extends TestCase
     private function invoke(string $method, mixed ...$arguments): mixed
     {
         $reflection = new ReflectionMethod(LaravelAiDriver::class, $method);
-        $reflection->setAccessible(true);
 
         return $reflection->invoke(new LaravelAiDriver, ...$arguments);
     }
