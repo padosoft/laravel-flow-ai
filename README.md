@@ -133,6 +133,14 @@ final class TenantUsageMeter implements AiUsageMeter
 ],
 ```
 
+**Guardrails do not apply to these nodes.** `laravel-flow-ai.guardrails` (`allowed_node_types`,
+`egress_allowlist`, rate limit) governs the completion and MCP calls (`GuardedLlmClient`,
+`McpClientNode`). The structured nodes go through the client your resolver returns, so the
+resolver (which provider, which key) and the `AiUsageMeter` (whether and how often) are the gate:
+put tenant limits and provider restrictions there. Give the queue that runs them
+(`structured.queue`) workers whose `--timeout` exceeds the node deadline
+(`decide.max_timeout_seconds` + 5, or `write`/`summarize.timeout_seconds` + 5).
+
 Defaults: `ContainerLlmClientResolver` (returns the container's `LlmClient`, set with
 `structured.client`; nothing is bound out of the box, so the nodes answer `unavailable` until you
 choose a client) and `UnlimitedUsageMeter`. `Llm\FakeStructuredClient` replays a script of

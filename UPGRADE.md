@@ -46,6 +46,8 @@ silently doing something else.
   `Llm\FakeStructuredClient` and the `ai.decide` / `ai.scrivi` / `ai.riassumi` nodes. Nothing is
   bound as `Contracts\LlmClient` out of the box: until you set `laravel-flow-ai.structured.client`
   (or bind your own resolver) the new nodes answer `unavailable`.
+- The new nodes are **not** covered by `laravel-flow-ai.guardrails`: the resolver and the
+  `AiUsageMeter` are their gate (see README, "Structured AI nodes").
 - Publish the config again (`php artisan vendor:publish --tag=laravel-flow-ai-config --force`) or
   copy the new `structured`, `decide`, `write` and `summarize` sections.
 

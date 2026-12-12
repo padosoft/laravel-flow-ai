@@ -8,6 +8,7 @@ use Padosoft\LaravelFlow\Node\DeclaresTimeout;
 use Padosoft\LaravelFlow\Node\Exceptions\NodeInputValidationException;
 use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
+use Padosoft\LaravelFlowAI\Contracts\AiUsageMeter;
 use Padosoft\LaravelFlowAI\Contracts\LlmClient;
 use Padosoft\LaravelFlowAI\Contracts\LlmClientResolver;
 use Padosoft\LaravelFlowAI\Llm\Exceptions\LlmClientUnavailableException;
@@ -276,5 +277,42 @@ final class AiDecideNodeTest extends TestCase
         $result = $node->execute(new NodeContext('run-1', 'automazione-1', 'decide', ['prompt' => 'ok?'], dryRun: true));
 
         self::assertSame(['si'], $result->activePorts);
+    }
+
+    public function test_a_meter_that_throws_on_record_still_routes(): void
+    {
+        $meter = new class implements AiUsageMeter
+        {
+            public function allow(array $context): bool
+            {
+                return true;
+            }
+
+            public function record(array $context, LlmResult $r): void
+            {
+                throw new RuntimeException('db down');
+            }
+        };
+        $client = new FakeStructuredClient([self::ok(['decisione' => 'no', 'motivo' => 'ok', 'confidenza' => 0.5])]);
+
+        $result = (new AiDecideNode(new RecordingResolver($client), $meter))->execute($this->context([]));
+
+        self::assertRoute($result, 'no', 'ok');
+    }
+
+    public function test_unknown_error_codes_from_a_client_are_not_passed_through(): void
+    {
+        $result = $this->node([new LlmResult(false, null, 'SQLSTATE secret key=sk-123', 0, 0, 'm')])
+            ->execute($this->context([]));
+
+        self::assertRoute($result, 'non_deciso', 'provider_error');
+    }
+
+    public function test_numeric_string_confidence_routes_non_deciso(): void
+    {
+        $result = $this->node([self::ok(['decisione' => 'si', 'motivo' => 'ok', 'confidenza' => '0.9'])])
+            ->execute($this->context([]));
+
+        self::assertRoute($result, 'non_deciso', 'invalid_response');
     }
 }

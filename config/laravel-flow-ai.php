@@ -181,6 +181,49 @@ return [
         'client' => env('LARAVEL_FLOW_AI_STRUCTURED_CLIENT'),
         'resolver' => ContainerLlmClientResolver::class,
         'usage_meter' => UnlimitedUsageMeter::class,
+        // Used by Llm\LaravelAiClient (laravel/ai 1.x) when it is the client:
+        // provider name (null = ai.default) and models (null = the provider's
+        // cheapest model for economico, its default model for principale).
+        'provider' => env('LARAVEL_FLOW_AI_STRUCTURED_PROVIDER'),
+        'models' => [
+            'economico' => env('LARAVEL_FLOW_AI_MODEL_ECONOMICO'),
+            'principale' => env('LARAVEL_FLOW_AI_MODEL_PRINCIPALE'),
+        ],
+        // Queue for the AI nodes' jobs on queued runs (null = the run's queue).
+        // Give that queue's workers a --timeout above the nodes' deadlines
+        // (decide: max_timeout_seconds + 5; write/summarize: timeout_seconds + 5).
+        'queue' => env('LARAVEL_FLOW_AI_QUEUE'),
+    ],
+
+    /*
+    | ai.decide: yes/no decision with exits si / no / non_deciso.
+    | instructions: system instructions (null = the built-in ones).
+    | The per-node `timeout` is capped at max_timeout_seconds; the engine's
+    | own deadline for the node is max_timeout_seconds + 5.
+    */
+    'decide' => [
+        'max_prompt_chars' => 1000,
+        'default_timeout_seconds' => (int) env('LARAVEL_FLOW_AI_DECIDE_TIMEOUT', 20),
+        'max_timeout_seconds' => (int) env('LARAVEL_FLOW_AI_DECIDE_MAX_TIMEOUT', 60),
+        'instructions' => null,
+    ],
+
+    /*
+    | ai.scrivi: short text from an instruction and selected fields.
+    | ai.riassumi: short summary of selected fields.
+    | The engine's deadline for each node is timeout_seconds + 5.
+    */
+    'write' => [
+        'max_prompt_chars' => 1000,
+        'default_max_chars' => 1000,
+        'timeout_seconds' => (int) env('LARAVEL_FLOW_AI_WRITE_TIMEOUT', 30),
+        'instructions' => null,
+    ],
+
+    'summarize' => [
+        'default_max_chars' => 500,
+        'timeout_seconds' => (int) env('LARAVEL_FLOW_AI_SUMMARIZE_TIMEOUT', 30),
+        'instructions' => null,
     ],
 
 ];

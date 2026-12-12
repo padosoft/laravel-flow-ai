@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Tests\Unit;
 
+use Illuminate\Support\Arr;
 use Orchestra\Testbench\TestCase;
 use Padosoft\LaravelFlow\LaravelFlowServiceProvider;
 use Padosoft\LaravelFlowAI\Contracts\AiUsageMeter;
@@ -65,6 +66,24 @@ final class ServiceProviderTest extends TestCase
         $this->refreshProvider();
 
         $this->assertInstanceOf(FakeStructuredClient::class, $this->app->make(LlmClientResolver::class)->resolve([]));
+    }
+
+    public function test_published_config_declares_every_structured_key(): void
+    {
+        foreach ([
+            'structured.client', 'structured.resolver', 'structured.usage_meter', 'structured.provider',
+            'structured.models.economico', 'structured.models.principale', 'structured.queue',
+            'decide.max_prompt_chars', 'decide.default_timeout_seconds', 'decide.max_timeout_seconds', 'decide.instructions',
+            'write.max_prompt_chars', 'write.default_max_chars', 'write.timeout_seconds', 'write.instructions',
+            'summarize.default_max_chars', 'summarize.timeout_seconds', 'summarize.instructions',
+        ] as $key) {
+            $this->assertTrue(Arr::has(config('laravel-flow-ai'), $key), "laravel-flow-ai.{$key} is missing");
+        }
+
+        $this->assertSame(1000, config('laravel-flow-ai.decide.max_prompt_chars'));
+        $this->assertSame(20, config('laravel-flow-ai.decide.default_timeout_seconds'));
+        $this->assertSame(1000, config('laravel-flow-ai.write.default_max_chars'));
+        $this->assertSame(30, config('laravel-flow-ai.write.timeout_seconds'));
     }
 
     private function refreshProvider(): void

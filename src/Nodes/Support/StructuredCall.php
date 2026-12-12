@@ -17,13 +17,22 @@ use Throwable;
  * comes back as an {@see LlmResult} with `ok: false` and one of the codes
  * `quota`, `unavailable`, `timeout`, `invalid_response`, `provider_error`.
  * `record()` is called exactly once for every call actually made (also when
- * the client threw), never when no call was made.
+ * the client threw), never when no call was made; an exception from
+ * `record()` is swallowed. An error code outside the documented set
+ * becomes `provider_error`.
  *
  * @internal
  */
 final class StructuredCall
 {
     public const ERROR_QUOTA = 'quota';
+
+    private const KNOWN_ERRORS = [
+        LlmResult::ERROR_TIMEOUT,
+        LlmResult::ERROR_INVALID_RESPONSE,
+        LlmResult::ERROR_PROVIDER,
+        LlmResult::ERROR_UNAVAILABLE,
+    ];
 
     public function __construct(
         private readonly LlmClientResolver $resolver,
@@ -58,10 +67,18 @@ final class StructuredCall
             $result = new LlmResult(false, null, LlmResult::ERROR_PROVIDER, 0, 0, '', '', (int) ((hrtime(true) - $startedAt) / 1_000_000));
         }
 
-        $this->meter->record($aiContext, $result);
+        try {
+            $this->meter->record($aiContext, $result);
+        } catch (Throwable) {
+            // Accounting is the host's job and must not change the outcome:
+            // a meter that cannot write (DB down) leaves the answer as it is.
+        }
 
         if (! $result->ok) {
-            return $result->error !== null && $result->error !== ''
+            // Only the documented codes leave this class: a custom client's
+            // free-form error text could carry internals into a persisted
+            // node output.
+            return in_array($result->error, self::KNOWN_ERRORS, true)
                 ? $result
                 : new LlmResult(false, null, LlmResult::ERROR_PROVIDER, $result->inputTokens, $result->outputTokens, $result->model, $result->provider, $result->latencyMs);
         }

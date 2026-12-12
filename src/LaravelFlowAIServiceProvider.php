@@ -109,7 +109,9 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
         $this->registerStructuredClient();
 
         // ONE shared PolicyEngine singleton across every AI-pack node making
-        // an outbound call (currently LlmPromptNode via GuardedLlmClient
+        // a completion or MCP call (the structured ai.decide / ai.scrivi /
+        // ai.riassumi nodes are gated by LlmClientResolver + AiUsageMeter
+        // instead, see README) (currently LlmPromptNode via GuardedLlmClient
         // above, and McpClientNode resolving this binding directly for its
         // own PolicyEngine::class parameter) — not a separate instance per
         // node type. Each gate's cache/allowlist checks are already keyed by
