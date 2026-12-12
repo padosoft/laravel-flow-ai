@@ -15,6 +15,8 @@ use Padosoft\LaravelFlowAI\LaravelFlowAIServiceProvider;
 use Padosoft\LaravelFlowAI\Llm\FakeStructuredClient;
 use Padosoft\LaravelFlowAI\LlmResult;
 use Padosoft\LaravelFlowAI\Nodes\AiDecideNode;
+use Padosoft\LaravelFlowAI\Nodes\AiSummarizeNode;
+use Padosoft\LaravelFlowAI\Nodes\AiWriteNode;
 use Padosoft\LaravelFlowAI\Tests\Unit\Nodes\Support\RecordingResolver;
 use Padosoft\LaravelFlowAI\Tests\Unit\Nodes\Support\RecordingUsageMeter;
 
@@ -58,5 +60,34 @@ final class StructuredAiNodesRegistrationTest extends TestCase
         $this->assertSame(7, $client->calls()[0]['timeout']);
         $this->assertSame('Host instructions', $client->calls()[0]['instructions']);
         $this->assertCount(1, $meter->records);
+    }
+
+    public function test_ai_scrivi_and_ai_riassumi_are_in_the_catalog_with_out_port(): void
+    {
+        $registry = $this->app->make(NodeRegistry::class);
+
+        $write = $registry->get('ai.scrivi');
+        $this->assertSame(AiWriteNode::class, $write->handlerClass);
+        $this->assertSame(['prompt', 'fields', 'max_chars', 'in'], array_map(static fn ($port) => $port->key, $write->inputs));
+        $this->assertSame(['out'], array_map(static fn ($port) => $port->key, $write->outputs));
+
+        $summary = $registry->get('ai.riassumi');
+        $this->assertSame(AiSummarizeNode::class, $summary->handlerClass);
+        $this->assertSame(['fields', 'max_chars', 'in'], array_map(static fn ($port) => $port->key, $summary->inputs));
+        $this->assertSame(['out'], array_map(static fn ($port) => $port->key, $summary->outputs));
+    }
+
+    public function test_ai_scrivi_reads_its_config(): void
+    {
+        config(['laravel-flow-ai.write.timeout_seconds' => 9, 'laravel-flow-ai.write.default_max_chars' => 50]);
+        $client = new FakeStructuredClient([new LlmResult(true, ['testo' => 'ciao'], null, 1, 1, 'm')]);
+        $this->app->instance(LlmClientResolver::class, new RecordingResolver($client));
+
+        $node = $this->app->make(AiWriteNode::class);
+        $node->execute(new NodeContext('run-1', 'def', 'n1', ['prompt' => 'Scrivi']));
+
+        $this->assertSame(9, $client->calls()[0]['timeout']);
+        $this->assertSame(50, $client->calls()[0]['schema']['properties']['testo']['maxLength']);
+        $this->assertSame(14, $node->timeoutSeconds());
     }
 }
