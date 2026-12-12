@@ -7,7 +7,7 @@
 
 ## Status
 
-**2.0 (in development)** — the agentic AI layer of the **Laravel Flow 3.0** suite; the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^3.0`. Coming from 1.x? Read [UPGRADE.md](UPGRADE.md).
+**2.0** — the agentic AI layer of the **Laravel Flow 3.0** suite; the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^3.0`. Coming from 1.x? Read [UPGRADE.md](UPGRADE.md).
 
 ## What it will provide
 
@@ -35,11 +35,6 @@ composer require padosoft/laravel-flow-ai
 ```
 
 Requires [`padosoft/laravel-flow`](https://github.com/padosoft/laravel-flow) `^3.0`, which Composer resolves from Packagist automatically.
-
-> **Until laravel-flow 3.0.0 is tagged**, this repository develops against a local clone through a
-> Composer `path` repository (`../laravel-flow`, versioned as `3.0.0`), and CI swaps it for the GitHub
-> `v3` branch aliased as `3.0.0`. See [UPGRADE.md](UPGRADE.md#depending-on-the-released-core) for the
-> two-line change that moves to the released `^3.0`.
 
 ## Configuration
 

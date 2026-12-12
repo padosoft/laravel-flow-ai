@@ -41,25 +41,6 @@ jobs:
         working-directory: laravel-flow-ai
         run: composer validate --strict --no-check-publish
 
-      # Until padosoft/laravel-flow 3.0.0 is tagged, composer.json points at a
-      # local `path` repository (../laravel-flow) for development. In CI that
-      # sibling does not exist, so the path repository is swapped for the
-      # GitHub repository and the unreleased `v3` branch (which Composer names `3.x-dev`, the
-      # literal `dev-v3` does not resolve) is aliased as 3.0.0.
-      # Remove this step once laravel-flow v3.0.0 is on Packagist (see
-      # UPGRADE.md, "Depending on the released core").
-      - name: Resolve unreleased laravel-flow 3.0 from the v3 branch
-        working-directory: laravel-flow-ai
-        run: |
-          php -r '
-            $f = "composer.json";
-            $c = json_decode(file_get_contents($f), true);
-            $c["repositories"] = array_values(array_filter($c["repositories"] ?? [], fn ($r) => ($r["type"] ?? "") !== "path"));
-            $c["repositories"][] = ["type" => "vcs", "url" => "https://github.com/padosoft/laravel-flow"];
-            $c["require"]["padosoft/laravel-flow"] = "3.x-dev as 3.0.0";
-            file_put_contents($f, json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
-          '
-
       - name: Install dependencies
         working-directory: laravel-flow-ai
         run: composer update --prefer-dist --no-interaction --no-progress

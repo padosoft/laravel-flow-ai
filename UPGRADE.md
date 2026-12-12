@@ -59,21 +59,4 @@ constructor (`reasoning`, `replayBlocks`).
 
 ## Depending on the released core
 
-While `padosoft/laravel-flow` 3.0.0 is not tagged, `composer.json` resolves it from a local clone:
-
-```json
-"require": { "padosoft/laravel-flow": "^3.0" },
-"repositories": [
-    { "type": "path", "url": "../laravel-flow", "options": { "symlink": true, "versions": { "padosoft/laravel-flow": "3.0.0" } } }
-]
-```
-
-and the CI workflow replaces that repository with `https://github.com/padosoft/laravel-flow`
-requiring `3.x-dev as 3.0.0` (Composer names the `v3` branch `3.x-dev`; `dev-v3` does not resolve).
-
-Once `v3.0.0` is on Packagist:
-
-1. delete the `repositories` block from `composer.json` (the `^3.0` requirement stays as it is);
-2. delete the step "Resolve unreleased laravel-flow 3.0 from the v3 branch" from
-   `.github/workflows/ci.yml`;
-3. run `composer update padosoft/laravel-flow` and the suite.
+`padosoft/laravel-flow` `^3.0` resolves from Packagist like any other dependency.
