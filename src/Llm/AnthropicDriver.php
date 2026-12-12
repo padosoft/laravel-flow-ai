@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Padosoft\LaravelFlowAI\Llm;
 
 use JsonException;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use RuntimeException;
 
 /**
- * {@see LlmClient} implementation calling Anthropic's Messages API
+ * {@see CompletionClient} implementation calling Anthropic's Messages API
  * (https://docs.anthropic.com/en/api/messages). Uses an injectable
  * transport callable — mirroring `padosoft/laravel-flow`'s
  * `WebhookDeliveryClient` — so tests never touch the network: inject a
@@ -30,7 +30,7 @@ use RuntimeException;
  *
  * @api
  */
-final class AnthropicDriver implements LlmClient
+final class AnthropicDriver implements CompletionClient
 {
     private const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1/messages';
 

@@ -9,7 +9,7 @@ use Padosoft\LaravelFlowAI\Nodes\McpClientNode;
 /**
  * Builds a fresh {@see McpTransport} for one node execution. A factory
  * (rather than a single injected `McpTransport` instance) because — unlike
- * `LlmClient`, whose target provider is fixed application-wide config —
+ * `CompletionClient`, whose target provider is fixed application-wide config —
  * {@see McpClientNode}'s server command/args
  * come from wired INPUT ports and can differ on every execution; the node
  * needs a NEW transport (and, for stdio, a new subprocess) per call.

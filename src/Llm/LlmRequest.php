@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Llm;
 
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 
 /**
  * A single completion request. `$prompt` is the user-turn content;
@@ -12,7 +12,7 @@ use Padosoft\LaravelFlowAI\Contracts\LlmClient;
  * is an optional JSON Schema (array form) hint instructing the provider to
  * return structured output shaped accordingly — validating the ACTUAL
  * response against a node's declared output ports is the caller's job (the
- * LLM prompt node), not this package's {@see LlmClient}
+ * LLM prompt node), not this package's {@see CompletionClient}
  * layer, which only carries the hint through to the provider and returns
  * whatever text came back.
  *

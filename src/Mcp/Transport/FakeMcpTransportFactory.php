@@ -8,7 +8,7 @@ namespace Padosoft\LaravelFlowAI\Mcp\Transport;
  * Test double for {@see McpTransportFactory}: `stdio()` always returns the
  * SAME {@see FakeMcpTransport} instance regardless of the requested
  * command/args, and records every requested `(command, args)` pair for
- * assertions — mirroring `Llm\FakeDriver`'s role for `LlmClient`.
+ * assertions — mirroring `Llm\FakeDriver`'s role for `CompletionClient`.
  *
  * @internal
  */

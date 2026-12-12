@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Llm;
 
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use RuntimeException;
 
 /**
- * Deterministic, no-network {@see LlmClient} for tests (and, if a host
+ * Deterministic, no-network {@see CompletionClient} for tests (and, if a host
  * application binds it explicitly, local development without provider
  * credentials). Constructed with a queue of canned responses returned in
  * order; every request is recorded so a test can assert what was actually
@@ -16,7 +16,7 @@ use RuntimeException;
  *
  * @api
  */
-final class FakeDriver implements LlmClient
+final class FakeDriver implements CompletionClient
 {
     /** @var list<LlmResponse> */
     private array $queue;

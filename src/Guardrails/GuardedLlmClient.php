@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Guardrails;
 
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Llm\FakeDriver;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 use Padosoft\LaravelFlowAI\Llm\LlmResponse;
 
 /**
- * Decorates a real {@see LlmClient} with a {@see PolicyEngine} check, run
+ * Decorates a real {@see CompletionClient} with a {@see PolicyEngine} check, run
  * BEFORE every delegated call — a denial throws {@see PolicyDeniedException}
  * and the wrapped client is never invoked, so a denied call has zero network
  * effect (and, in tests, zero recorded calls on a {@see FakeDriver}).
@@ -23,10 +23,10 @@ use Padosoft\LaravelFlowAI\Llm\LlmResponse;
  *
  * @api
  */
-final class GuardedLlmClient implements LlmClient
+final class GuardedLlmClient implements CompletionClient
 {
     public function __construct(
-        private readonly LlmClient $inner,
+        private readonly CompletionClient $inner,
         private readonly PolicyEngine $policy,
         private readonly string $nodeType,
         private readonly string $targetHost,

@@ -11,8 +11,8 @@ use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\Step;
-use Laravel\Ai\Responses\Data\Usage;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Laravel\Ai\Responses\Data\TextUsage;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Llm\LaravelAiDriver;
 use Padosoft\LaravelFlowAI\Llm\LaravelAiRequestAgent;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
@@ -30,14 +30,13 @@ final class LaravelAiDriverTest extends TestCase
     private function invoke(string $method, mixed ...$arguments): mixed
     {
         $reflection = new ReflectionMethod(LaravelAiDriver::class, $method);
-        $reflection->setAccessible(true);
 
         return $reflection->invoke(new LaravelAiDriver, ...$arguments);
     }
 
     private function response(?Collection $steps = null, ?Collection $pendingApprovals = null): AgentResponse
     {
-        $response = new AgentResponse('inv_1', 'the answer', new Usage, new Meta('openai', 'gpt-4o-mini'));
+        $response = new AgentResponse('inv_1', 'the answer', new TextUsage, new Meta('openai', 'gpt-4o-mini'));
 
         if ($steps !== null) {
             $response = $response->withSteps($steps);
@@ -48,12 +47,12 @@ final class LaravelAiDriverTest extends TestCase
 
     private function step(FinishReason $reason): Step
     {
-        return new Step('text', [], [], $reason, new Usage, new Meta('openai', 'gpt-4o-mini'));
+        return new Step('text', [], [], $reason, new TextUsage, new Meta('openai', 'gpt-4o-mini'), '', []);
     }
 
     public function test_the_driver_satisfies_the_package_contract(): void
     {
-        $this->assertInstanceOf(LlmClient::class, new LaravelAiDriver);
+        $this->assertInstanceOf(CompletionClient::class, new LaravelAiDriver);
     }
 
     public function test_per_request_options_reach_the_sdk(): void

@@ -13,7 +13,7 @@ use Padosoft\LaravelFlow\Graph\GraphNode;
 use Padosoft\LaravelFlow\Graph\GraphValidator;
 use Padosoft\LaravelFlow\Node\NodeDefinition;
 use Padosoft\LaravelFlow\Node\NodeRegistry;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyDeniedException;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 use stdClass;
@@ -76,7 +76,7 @@ final class FlowBuilderService
     ];
 
     public function __construct(
-        private readonly LlmClient $client,
+        private readonly CompletionClient $client,
         private readonly NodeRegistry $registry,
         private readonly GraphValidator $validator,
     ) {}

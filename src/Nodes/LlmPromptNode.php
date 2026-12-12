@@ -15,7 +15,7 @@ use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
 use Padosoft\LaravelFlow\Node\PortProvenance;
 use Padosoft\LaravelFlow\Node\PortType;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyDeniedException;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 use RuntimeException;
@@ -26,7 +26,7 @@ use stdClass;
  * from `$variables` (plain string substitution, not Blade — the template is
  * flow-author-supplied content reaching this node as a wired input value, so
  * compiling it as PHP would be an unnecessary code-execution surface for what
- * is, semantically, string interpolation), calls the bound {@see LlmClient},
+ * is, semantically, string interpolation), calls the bound {@see CompletionClient},
  * and validates the response decodes to a JSON object. A schema violation
  * (non-JSON, or JSON that isn't an object) retries with the parse error fed
  * back to the model as part of a follow-up prompt, up to `$maxAttempts`.
@@ -45,8 +45,8 @@ use stdClass;
  * wired — see the constructor) BEFORE template rendering, so a redacted-list
  * key wired into a prompt variable never reaches the external LLM provider.
  * Egress/rate-limit/per-node-type policy is enforced separately, one layer
- * out, by whatever {@see LlmClient} this node was constructed with — a real
- * deployment binds `LlmClient::class` to a `Guardrails\GuardedLlmClient`
+ * out, by whatever {@see CompletionClient} this node was constructed with — a real
+ * deployment binds `CompletionClient::class` to a `Guardrails\GuardedLlmClient`
  * wrapping the actual provider driver, so this node never has to know policy
  * exists; it just calls `$this->client->complete()`. *
  * Provenance: `$result` is `Untrusted` — a model completion is someone
@@ -98,7 +98,7 @@ final class LlmPromptNode implements FlowNodeHandler
      * effect when nothing constructs this class through the container.
      */
     public function __construct(
-        private readonly LlmClient $client,
+        private readonly CompletionClient $client,
         private readonly int $maxAttempts = self::DEFAULT_MAX_ATTEMPTS,
         private readonly ?PayloadRedactor $redactor = null,
     ) {

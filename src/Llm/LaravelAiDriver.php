@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Padosoft\LaravelFlowAI\Llm;
 
 use Laravel\Ai\Responses\AgentResponse;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use RuntimeException;
 use Throwable;
 
 /**
- * {@see LlmClient} implementation backed by the official `laravel/ai` SDK.
+ * {@see CompletionClient} implementation backed by the official `laravel/ai` SDK.
  *
  * ## Why this exists next to AnthropicDriver
  *
@@ -26,7 +26,7 @@ use Throwable;
  *    swapping a class.
  *  - **Failover** across providers and models, already implemented and tested
  *    upstream.
- *  - **Observability for free**: the run emits the 0.11 step and tool events, so
+ *  - **Observability for free**: the run emits the SDK step and tool events, so
  *    [laravel-ai-finops] meters a flow node's spend per step, and
  *    [laravel-iam-agents] stamps the run's invocation id onto the delegation
  *    context — with nothing added to this package.
@@ -38,7 +38,7 @@ use Throwable;
  * `LlmRequest::$responseSchema` carries, and translating one into the other for
  * arbitrary schemas is a job with edge cases that would fail quietly. So the
  * schema is stated in the instructions as a contract the model must satisfy, and
- * — exactly as {@see LlmClient} already promises — the caller parses and
+ * — exactly as {@see CompletionClient} already promises — the caller parses and
  * validates the text it gets back. A caller that needs the provider itself to
  * refuse a non-conforming response should bind {@see AnthropicDriver}, which
  * forces it through tool use.
@@ -47,7 +47,7 @@ use Throwable;
  *
  * @api
  */
-final class LaravelAiDriver implements LlmClient
+final class LaravelAiDriver implements CompletionClient
 {
     /**
      * @param  string|null  $provider  a `laravel/ai` provider name, or null for the configured default
@@ -71,7 +71,7 @@ final class LaravelAiDriver implements LlmClient
         } catch (Throwable $exception) {
             // The flow layer expects a RuntimeException it can turn into a node
             // failure; an SDK exception type would leak the provider into the
-            // node's error handling, which is what LlmClient exists to prevent.
+            // node's error handling, which is what CompletionClient exists to prevent.
             throw new RuntimeException(
                 'laravel/ai completion failed: '.$exception->getMessage(),
                 previous: $exception,
@@ -84,8 +84,8 @@ final class LaravelAiDriver implements LlmClient
             // failover, and the caller costing this node needs the one that
             // actually answered.
             model: $response->meta->model ?? $request->model,
-            promptTokens: $response->usage->promptTokens,
-            completionTokens: $response->usage->completionTokens,
+            promptTokens: $response->usage->inputTokens,
+            completionTokens: $response->usage->outputTokens,
             stopReason: $this->stopReason($response),
         );
     }

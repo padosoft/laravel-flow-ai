@@ -4,19 +4,30 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Contracts;
 
-use Padosoft\LaravelFlowAI\Llm\LlmRequest;
-use Padosoft\LaravelFlowAI\Llm\LlmResponse;
+use Padosoft\LaravelFlowAI\LlmResult;
 
 /**
- * Provider-agnostic contract for a single LLM completion call. Every AI-pack
- * node that talks to a language model (the prompt node, the bounded agent
- * node, the AI flow builder) depends on this interface, never a concrete
- * provider SDK directly — swapping providers means swapping the bound
- * implementation, nothing else in this package changes.
+ * Structured-output LLM call: the model answers with data matching a JSON
+ * Schema, never free text. Used by the decision and writing nodes
+ * (`ai.decide`, `ai.scrivi`, `ai.riassumi`); the free-text completion
+ * contract used by the prompt/agent nodes is {@see CompletionClient}.
+ *
+ * Implementations MUST NOT throw for provider-side problems: a timeout, a
+ * provider error or an answer that does not match the schema are returned as
+ * `LlmResult(ok: false, error: <code>)` with one of the `LlmResult::ERROR_*`
+ * codes. Nodes still treat a thrown exception as a failure, defensively.
+ *
+ * `$schema` is a plain JSON Schema array (`type`, `properties`, `required`,
+ * `enum`, `minimum`/`maximum`, `maxLength`, …); converting it to whatever
+ * the underlying SDK expects is the driver's job. `$economico` picks the
+ * cheaper configured model (true, the default) or the main one (false).
  *
  * @api
  */
 interface LlmClient
 {
-    public function complete(LlmRequest $request): LlmResponse;
+    /**
+     * @param  array<string, mixed>  $schema  JSON schema of the output
+     */
+    public function structured(string $instructions, string $prompt, array $schema, int $timeoutSeconds, bool $economico = true): LlmResult;
 }
