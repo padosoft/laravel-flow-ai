@@ -34,6 +34,7 @@ use Padosoft\LaravelFlowAI\Guardrails\GuardedLlmClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyEngine;
 use Padosoft\LaravelFlowAI\Llm\AnthropicDriver;
 use Padosoft\LaravelFlowAI\Llm\ContainerLlmClientResolver;
+use Padosoft\LaravelFlowAI\Llm\LaravelAiClient;
 use Padosoft\LaravelFlowAI\Mcp\Authorization\DenyAllMcpToolAuthorizer;
 use Padosoft\LaravelFlowAI\Mcp\FlowToolServer;
 use Padosoft\LaravelFlowAI\Mcp\Pinning\PinRegistry;
@@ -265,6 +266,19 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
 
         if (is_string($client) && $client !== '') {
             $this->app->bind(LlmClient::class, $client);
+        }
+
+        // The reference laravel/ai client takes its provider and models from
+        // config. Only string class names are referenced here: nothing loads
+        // LaravelAiClient (or laravel/ai) unless a host actually binds it.
+        foreach (['$provider' => 'provider', '$modelEconomico' => 'models.economico', '$modelPrincipale' => 'models.principale'] as $parameter => $key) {
+            $this->app->when(LaravelAiClient::class)
+                ->needs($parameter)
+                ->give(function (Container $app) use ($key): ?string {
+                    $value = $app->make(ConfigRepository::class)->get('laravel-flow-ai.structured.'.$key);
+
+                    return is_string($value) && $value !== '' ? $value : null;
+                });
         }
 
         $resolver = $config['resolver'] ?? null;

@@ -26,7 +26,7 @@ use Throwable;
  *    swapping a class.
  *  - **Failover** across providers and models, already implemented and tested
  *    upstream.
- *  - **Observability for free**: the run emits the 0.11 step and tool events, so
+ *  - **Observability for free**: the run emits the SDK step and tool events, so
  *    [laravel-ai-finops] meters a flow node's spend per step, and
  *    [laravel-iam-agents] stamps the run's invocation id onto the delegation
  *    context — with nothing added to this package.
@@ -84,8 +84,8 @@ final class LaravelAiDriver implements CompletionClient
             // failover, and the caller costing this node needs the one that
             // actually answered.
             model: $response->meta->model ?? $request->model,
-            promptTokens: $response->usage->promptTokens,
-            completionTokens: $response->usage->completionTokens,
+            promptTokens: $response->usage->inputTokens,
+            completionTokens: $response->usage->outputTokens,
             stopReason: $this->stopReason($response),
         );
     }

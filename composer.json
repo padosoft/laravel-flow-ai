@@ -29,7 +29,7 @@
         "orchestra/testbench": "^11.0",
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^11.5|^12.5",
-        "laravel/ai": "^0.11"
+        "laravel/ai": "^1.0"
     },
     "repositories": [
         {
@@ -76,6 +76,6 @@
         "test": "phpunit --testsuite All"
     },
     "suggest": {
-        "laravel/ai": "Bind LaravelAiDriver to reach every provider the official SDK supports, with failover and the 0.11 run events (per-step FinOps metering, delegation correlation) instead of one provider over raw HTTP."
+        "laravel/ai": "Bind LaravelAiClient (structured output for ai.decide / ai.scrivi / ai.riassumi) or LaravelAiDriver (free-text completions) to reach every provider the official SDK supports."
     }
 }
