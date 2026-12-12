@@ -4,6 +4,28 @@ All notable changes to `padosoft/laravel-flow-ai` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). From v1.0.0, SemVer applies to source classes annotated `@api`; `@internal` classes may change in any release.
 
+## [2.0.0] — Unreleased
+
+Part of the Laravel Flow 3.0 suite. Breaking release: no compatibility shims; see [UPGRADE.md](UPGRADE.md).
+
+### Added
+
+- **Structured-output client (`@api`)** — `Contracts\LlmClient::structured(string $instructions, string $prompt, array $schema, int $timeoutSeconds, bool $economico = true): LlmResult`. The schema is a plain JSON Schema array; drivers convert it. Drivers never throw for provider problems: they return `LlmResult(ok: false, error: …)` with `timeout`, `invalid_response`, `provider_error` or `unavailable`.
+- **`LlmResult` (`@api`)** — `final readonly`, `(ok, data, error, inputTokens, outputTokens, model, provider = '', latencyMs = 0)`.
+- **`Contracts\LlmClientResolver` (`@api`)** — picks the client from the run context (host execution context + `run_id`, `node_id`, `definition`, `metadata`; built by `Support\AiContext::from()`). Default `Llm\ContainerLlmClientResolver` (container binding of `LlmClient`; `Llm\Exceptions\LlmClientUnavailableException` when none).
+- **`Contracts\AiUsageMeter` (`@api`)** — `allow()` before every call, `record()` after every call made. Default `Support\UnlimitedUsageMeter`.
+- **`ai.decide` node** — yes/no decision on declared fields with exits `si`, `no`, `non_deciso` and output `{decisione, motivo, confidenza}`; every failure (quota, unavailable, timeout, provider error, exception, out-of-schema answer) routes to `non_deciso`, never `si`. Prompt ≤ 1000 characters; `economico`/`principale` model choice; per-node timeout capped at `decide.max_timeout_seconds`.
+- **`ai.scrivi` and `ai.riassumi` nodes** — `{testo}` on `out`, cut to `max_chars` characters (multibyte-safe); failures fail the node with `Nodes\Exceptions\AiWriteFailedException` (`$reason`).
+- The three nodes implement core's `DeclaresTimeout` and `DeclaresQueue` (`laravel-flow-ai.structured.queue`).
+- **`Llm\LaravelAiClient` (`@api`)** — reference `LlmClient` on `laravel/ai` ^1.0 with provider-enforced structured output; `Llm\FakeStructuredClient` for tests.
+- Config: `structured.{client, resolver, usage_meter, provider, models.economico, models.principale, queue}`, `decide.*`, `write.*`, `summarize.*`.
+
+### Changed
+
+- **The free-text completion contract is now `Contracts\CompletionClient`** (was `Contracts\LlmClient`), same `complete(LlmRequest): LlmResponse` method. `AnthropicDriver`, `FakeDriver`, `LaravelAiDriver` and `GuardedLlmClient` implement it.
+- Requires PHP `^8.5` and `padosoft/laravel-flow` `^3.0`.
+- `laravel/ai` (dev / suggested) moves to `^1.0`; `LaravelAiDriver` reads the 1.x usage (`inputTokens` / `outputTokens`).
+
 ## [1.4.0] — 2026-08-26
 
 ### Added

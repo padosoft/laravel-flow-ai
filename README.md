@@ -7,10 +7,11 @@
 
 ## Status
 
-✅ **Stable (v1.0.0)** — the agentic AI layer of the **Laravel Flow 2.0** suite; from v1.0.0 the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^2.0`.
+**2.0 (in development)** — the agentic AI layer of the **Laravel Flow 3.0** suite; the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^3.0`. Coming from 1.x? Read [UPGRADE.md](UPGRADE.md).
 
 ## What it will provide
 
+- **Decision and writing nodes** — `ai.decide` (exits `si` / `no` / `non_deciso`, never `si` on an error), `ai.scrivi` and `ai.riassumi`, on a structured-output client resolved per tenant, with a host-owned quota meter.
 - **LLM node** — provider-agnostic prompt nodes with structured output validated against typed ports (schema-violation auto-retry), token/cost tracked into business impact.
 - **MCP client node** — call external MCP tools as graph nodes.
 - **MCP server (flow-as-tool)** — expose published flows as MCP tools (typed ports → JSON Schema); approval gates pause the calling agent for human sign-off. Disabled by default, per-flow opt-in.
@@ -22,8 +23,10 @@
 
 ## Requirements
 
-- PHP `^8.3`
+- PHP `^8.5`
 - Laravel `^13.0`
+- `padosoft/laravel-flow` `^3.0`
+- optional: `laravel/ai` `^1.0` for the reference drivers `LaravelAiClient` / `LaravelAiDriver`
 
 ## Installation
 
@@ -31,7 +34,12 @@
 composer require padosoft/laravel-flow-ai
 ```
 
-Requires [`padosoft/laravel-flow`](https://github.com/padosoft/laravel-flow) `^2.0`, which Composer resolves from Packagist automatically.
+Requires [`padosoft/laravel-flow`](https://github.com/padosoft/laravel-flow) `^3.0`, which Composer resolves from Packagist automatically.
+
+> **Until laravel-flow 3.0.0 is tagged**, this repository develops against a local clone through a
+> Composer `path` repository (`../laravel-flow`, versioned as `3.0.0`), and CI swaps it for the GitHub
+> `v3` branch aliased as `3.0.0`. See [UPGRADE.md](UPGRADE.md#depending-on-the-released-core) for the
+> two-line change that moves to the released `^3.0`.
 
 ## Configuration
 
@@ -48,7 +56,105 @@ php artisan vendor:publish --tag=laravel-flow-ai-config
 | `LARAVEL_FLOW_AI_ANTHROPIC_API_VERSION` | `2023-06-01` | Anthropic API version header. |
 | `LARAVEL_FLOW_AI_ANTHROPIC_TIMEOUT_SECONDS` | `30` | Request timeout in seconds. |
 
-## LLM client contract
+## Structured AI nodes: decide, write, summarise
+
+Three graph nodes ask a model for **structured** output (JSON Schema in, data out), never free text:
+
+| Node | Config | Output |
+|---|---|---|
+| `ai.decide` | `prompt` (≤ 1000 chars), `fields` (list of dotted paths), `timeout` (s, default 20), `model` (`economico` \| `principale`) | exits `si`, `no`, `non_deciso`, each with `{decisione, motivo, confidenza}` |
+| `ai.scrivi` | `prompt`, `fields`, `max_chars` (default 1000) | `out` = `{testo}` |
+| `ai.riassumi` | `fields`, `max_chars` (default 500) | `out` = `{testo}` |
+
+Only the listed `fields` (read from the node's `in` input, or from the run input when `in` is not
+wired) reach the model, as `path: value` lines. The package does **not** pseudonymise anything: pass
+values that are already safe to send (in the Timbratore the host does it before the run starts).
+
+`ai.decide` **never takes `si` on a failure**: quota denied, no client, timeout, provider error, an
+exception or an answer outside the schema all take `non_deciso`, with the error code as `motivo`
+(`quota`, `unavailable`, `timeout`, `provider_error`, `invalid_response`). `ai.scrivi` and
+`ai.riassumi` fail the node with `Nodes\Exceptions\AiWriteFailedException` (`$reason` = the code).
+All three run on dry runs too (no side effects of their own, but the call is real and counts against
+the quota), implement core's `DeclaresTimeout` and, with `laravel-flow-ai.structured.queue` set,
+`DeclaresQueue`.
+
+### The client, per tenant
+
+```php
+namespace Padosoft\LaravelFlowAI\Contracts;
+
+interface LlmClient {
+    public function structured(string $instructions, string $prompt, array $schema, int $timeoutSeconds, bool $economico = true): LlmResult;
+}
+interface LlmClientResolver { public function resolve(array $context): LlmClient; }
+interface AiUsageMeter {
+    public function allow(array $context): bool;
+    public function record(array $context, LlmResult $r): void;
+}
+// LlmResult(bool $ok, ?array $data, ?string $error, int $inputTokens, int $outputTokens, string $model, string $provider = '', int $latencyMs = 0)
+```
+
+`$context` is the run's host context (what core's `ExecutionContextResolver::capture()` returned,
+e.g. `['tenant' => 'acme']`) plus `run_id`, `node_id`, `definition` and `metadata`; host keys win.
+A multi-tenant host resolves a client per tenant and meters usage per tenant:
+
+```php
+use Padosoft\LaravelFlowAI\Contracts\{AiUsageMeter, LlmClient, LlmClientResolver};
+use Padosoft\LaravelFlowAI\Llm\LaravelAiClient;
+use Padosoft\LaravelFlowAI\LlmResult;
+
+final class TenantLlmClientResolver implements LlmClientResolver
+{
+    public function resolve(array $context): LlmClient
+    {
+        $settings = Tenant::find($context['tenant'])->ai;   // your own model
+
+        return new LaravelAiClient($settings->provider, $settings->cheapModel, $settings->mainModel);
+    }
+}
+
+final class TenantUsageMeter implements AiUsageMeter
+{
+    public function allow(array $context): bool
+    {
+        return AiQuota::for($context['tenant'])->remaining() > 0;
+    }
+
+    public function record(array $context, LlmResult $r): void
+    {
+        AiQuota::for($context['tenant'])->consume($r->inputTokens + $r->outputTokens, $r->model, $r->provider);
+    }
+}
+
+// config/laravel-flow-ai.php
+'structured' => [
+    'resolver' => TenantLlmClientResolver::class,
+    'usage_meter' => TenantUsageMeter::class,
+],
+```
+
+Defaults: `ContainerLlmClientResolver` (returns the container's `LlmClient`, set with
+`structured.client`; nothing is bound out of the box, so the nodes answer `unavailable` until you
+choose a client) and `UnlimitedUsageMeter`. `Llm\FakeStructuredClient` replays a script of
+`LlmResult`s / exceptions and records every call, for your tests.
+
+### Reference driver on laravel/ai 1.x
+
+`Llm\LaravelAiClient` implements `LlmClient` on [`laravel/ai`](https://github.com/laravel/ai) `^1.0`
+(install it yourself: it is only suggested). The JSON Schema array is converted to the SDK's typed
+properties, so the **provider enforces** the schema. `economico` uses `structured.models.economico`
+(or, when unset, the provider's cheapest text model), `principale` uses `structured.models.principale`
+(or the provider's default model). The provider timeout is the node's timeout; a timeout becomes
+`timeout`, any other failure `provider_error`. Nothing in this package loads it unless you bind it:
+
+```dotenv
+LARAVEL_FLOW_AI_STRUCTURED_CLIENT="Padosoft\LaravelFlowAI\Llm\LaravelAiClient"
+LARAVEL_FLOW_AI_STRUCTURED_PROVIDER=openai
+LARAVEL_FLOW_AI_MODEL_ECONOMICO=gpt-5-mini
+LARAVEL_FLOW_AI_MODEL_PRINCIPALE=gpt-5
+```
+
+## LLM completion contract
 
 Every AI-pack node that talks to a language model depends on `Padosoft\LaravelFlowAI\Contracts\CompletionClient`, never a concrete provider SDK directly:
 
@@ -76,14 +182,14 @@ provider over its raw HTTP API, which is the right amount of machinery for one p
 wrong amount for five.
 
 `Padosoft\LaravelFlowAI\Llm\LaravelAiDriver` is the alternative, backed by the official
-[`laravel/ai`](https://github.com/laravel/ai) SDK (^0.11). Binding it changes nothing in your
+[`laravel/ai`](https://github.com/laravel/ai) SDK (^1.0). Binding it changes nothing in your
 nodes and gets you:
 
 | | |
 |---|---|
 | **Every provider the SDK supports** | selected by config instead of by swapping a class |
 | **Failover** across providers and models | already implemented and tested upstream |
-| **Observability, free** | the run emits the 0.11 step and tool events, so [laravel-ai-finops](https://github.com/padosoft/laravel-ai-finops) meters a node's spend **per step** and [laravel-iam-agents](https://github.com/padosoft/laravel-iam-agents) stamps the run's invocation id onto the delegation context — with nothing added to this package |
+| **Observability, free** | the run emits the SDK's step and tool events, so [laravel-ai-finops](https://github.com/padosoft/laravel-ai-finops) meters a node's spend **per step** and [laravel-iam-agents](https://github.com/padosoft/laravel-iam-agents) stamps the run's invocation id onto the delegation context — with nothing added to this package |
 
 ```php
 $this->app->bind(CompletionClient::class, fn () => new LaravelAiDriver(provider: 'anthropic'));
