@@ -7,7 +7,7 @@ namespace Padosoft\LaravelFlowAI\Tests\Unit\Guardrails;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Orchestra\Testbench\TestCase;
 use Padosoft\LaravelFlow\LaravelFlowServiceProvider;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\LaravelFlowAIServiceProvider;
 use RuntimeException;
 
@@ -33,6 +33,6 @@ final class CacheResolutionFailureTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('cache driver is genuinely broken');
 
-        $this->app->make(LlmClient::class);
+        $this->app->make(CompletionClient::class);
     }
 }

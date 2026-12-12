@@ -12,7 +12,7 @@ use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\Step;
 use Laravel\Ai\Responses\Data\Usage;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Llm\LaravelAiDriver;
 use Padosoft\LaravelFlowAI\Llm\LaravelAiRequestAgent;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
@@ -52,7 +52,7 @@ final class LaravelAiDriverTest extends TestCase
 
     public function test_the_driver_satisfies_the_package_contract(): void
     {
-        $this->assertInstanceOf(LlmClient::class, new LaravelAiDriver);
+        $this->assertInstanceOf(CompletionClient::class, new LaravelAiDriver);
     }
 
     public function test_per_request_options_reach_the_sdk(): void

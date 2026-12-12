@@ -15,8 +15,8 @@ use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
 use Padosoft\LaravelFlow\Node\PortProvenance;
 use Padosoft\LaravelFlow\Node\PortType;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Contracts\DelegatedIdentityResolver;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyDeniedException;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyEngine;
 use Padosoft\LaravelFlowAI\Identity\Exceptions\GrantRevokedException;
@@ -118,7 +118,7 @@ final class BoundedAgentNode implements FlowNodeHandler
      * @param  PinRegistry|null  $pins  when bound, the tool contracts the server advertises are verified against their pins before ANY of them reaches the model's prompt — a no-op unless `mcp.pinning.mode` is on
      */
     public function __construct(
-        private readonly LlmClient $client,
+        private readonly CompletionClient $client,
         private readonly McpTransportFactory $transportFactory,
         private readonly array $allowedTools = [],
         private readonly int $maxIterations = self::DEFAULT_MAX_ITERATIONS,

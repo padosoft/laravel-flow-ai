@@ -15,7 +15,7 @@ use Padosoft\LaravelFlow\Node\NodeRegistry;
 use Padosoft\LaravelFlow\Node\NodeResult;
 use Padosoft\LaravelFlow\Node\PortType;
 use Padosoft\LaravelFlowAI\Builder\FlowBuilderService;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyDeniedException;
 use Padosoft\LaravelFlowAI\Llm\FakeDriver;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
@@ -180,7 +180,7 @@ final class FlowBuilderServiceTest extends TestCase
     public function test_a_policy_denial_returns_a_typed_failure_not_an_uncaught_exception(): void
     {
         $registry = $this->registry();
-        $denyingClient = new class implements LlmClient
+        $denyingClient = new class implements CompletionClient
         {
             public function complete(LlmRequest $request): LlmResponse
             {

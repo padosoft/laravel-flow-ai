@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Llm;
 
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 
 /**
- * The result of one {@see LlmClient::complete()}
+ * The result of one {@see CompletionClient::complete()}
  * call. `$content` is the raw completion text — a caller expecting
  * structured output via `LlmRequest::$responseSchema` is responsible for
  * parsing/validating it; this package never assumes the response is valid

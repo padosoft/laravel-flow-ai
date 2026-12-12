@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Padosoft\LaravelFlowAI\Tests\Contract;
 
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 use Padosoft\LaravelFlowAI\Llm\LlmResponse;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +22,7 @@ final class LlmClientContractTest extends TestCase
 {
     public function test_llm_client_contract_shape(): void
     {
-        $reflection = new ReflectionClass(LlmClient::class);
+        $reflection = new ReflectionClass(CompletionClient::class);
         self::assertTrue($reflection->isInterface());
         self::assertTrue($reflection->hasMethod('complete'));
 

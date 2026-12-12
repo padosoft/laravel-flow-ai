@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Padosoft\LaravelFlowAI\Llm\ContainerLlmClientResolver;
+use Padosoft\LaravelFlowAI\Support\UnlimitedUsageMeter;
 
 return [
 
@@ -9,7 +11,7 @@ return [
     | Anthropic driver
     |--------------------------------------------------------------------------
     |
-    | Configuration for the built-in Anthropic LlmClient driver. A missing
+    | Configuration for the built-in Anthropic CompletionClient driver. A missing
     | api_key is not validated here — the driver fails naturally on its
     | first real request (an empty x-api-key header is rejected by
     | Anthropic's API), so a host application that only ever binds the
@@ -161,6 +163,24 @@ return [
         'min_failure_rate' => (float) env('LARAVEL_FLOW_AI_ADVISOR_MIN_FAILURE_RATE', 0.3),
         'duration_std_deviations' => (float) env('LARAVEL_FLOW_AI_ADVISOR_DURATION_STD_DEVIATIONS', 2.0),
         'repeated_segment_min_runs' => (int) env('LARAVEL_FLOW_AI_ADVISOR_REPEATED_SEGMENT_MIN_RUNS', 3),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Structured AI calls (ai.decide, ai.scrivi, ai.riassumi)
+    |--------------------------------------------------------------------------
+    |
+    | client: class bound as Contracts\LlmClient (null = nothing bound; the
+    | AI nodes then answer `unavailable`). Example: Llm\LaravelAiClient::class.
+    | resolver: picks the client per run context (tenant). Default: the
+    | container binding above, for every context.
+    | usage_meter: quota + accounting. Default: unlimited, nothing recorded.
+    |
+    */
+    'structured' => [
+        'client' => env('LARAVEL_FLOW_AI_STRUCTURED_CLIENT'),
+        'resolver' => ContainerLlmClientResolver::class,
+        'usage_meter' => UnlimitedUsageMeter::class,
     ],
 
 ];

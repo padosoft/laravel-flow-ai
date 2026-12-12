@@ -7,7 +7,7 @@ namespace Padosoft\LaravelFlowAI\Tests\Unit\Guardrails;
 use InvalidArgumentException;
 use Orchestra\Testbench\TestCase;
 use Padosoft\LaravelFlow\LaravelFlowServiceProvider;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\LaravelFlowAIServiceProvider;
 
 /**
@@ -33,6 +33,6 @@ final class MalformedBaseUrlTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/base_url.*no parseable host/');
 
-        $this->app->make(LlmClient::class);
+        $this->app->make(CompletionClient::class);
     }
 }

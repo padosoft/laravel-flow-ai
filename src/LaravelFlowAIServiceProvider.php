@@ -25,11 +25,15 @@ use Padosoft\LaravelFlowAI\Console\Commands\AiBomCommand;
 use Padosoft\LaravelFlowAI\Console\Commands\ImproveFlowCommand;
 use Padosoft\LaravelFlowAI\Console\Commands\McpPinCommand;
 use Padosoft\LaravelFlowAI\Console\Commands\SuggestFlowsCommand;
+use Padosoft\LaravelFlowAI\Contracts\AiUsageMeter;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\LlmClientResolver;
 use Padosoft\LaravelFlowAI\Contracts\McpToolAuthorizer;
 use Padosoft\LaravelFlowAI\Guardrails\GuardedLlmClient;
 use Padosoft\LaravelFlowAI\Guardrails\PolicyEngine;
 use Padosoft\LaravelFlowAI\Llm\AnthropicDriver;
+use Padosoft\LaravelFlowAI\Llm\ContainerLlmClientResolver;
 use Padosoft\LaravelFlowAI\Mcp\Authorization\DenyAllMcpToolAuthorizer;
 use Padosoft\LaravelFlowAI\Mcp\FlowToolServer;
 use Padosoft\LaravelFlowAI\Mcp\Pinning\PinRegistry;
@@ -39,6 +43,7 @@ use Padosoft\LaravelFlowAI\Mcp\Transport\StdioMcpTransportFactory;
 use Padosoft\LaravelFlowAI\Nodes\BoundedAgentNode;
 use Padosoft\LaravelFlowAI\Nodes\LlmPromptNode;
 use Padosoft\LaravelFlowAI\Nodes\McpClientNode;
+use Padosoft\LaravelFlowAI\Support\UnlimitedUsageMeter;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -77,13 +82,13 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
         // `guardrails.allowed_node_types` would not actually restrict the
         // OTHER node's calls, and a rate limit meant for one would be
         // silently consumed by the other).
-        $this->app->singleton(LlmClient::class, fn (Container $app): LlmClient => $this->guardedLlmClient($app, 'ai.llm.prompt'));
+        $this->app->singleton(CompletionClient::class, fn (Container $app): CompletionClient => $this->guardedLlmClient($app, 'ai.llm.prompt'));
 
         // BoundedAgentNode's own LLM calls must authorize/rate-limit under
         // ITS OWN node type, not 'ai.llm.prompt' — see the comment above.
         $this->app->when(BoundedAgentNode::class)
-            ->needs(LlmClient::class)
-            ->give(fn (Container $app): LlmClient => $this->guardedLlmClient($app, 'ai.agent.bounded'));
+            ->needs(CompletionClient::class)
+            ->give(fn (Container $app): CompletionClient => $this->guardedLlmClient($app, 'ai.agent.bounded'));
 
         // Same reasoning again for FlowBuilderService — a THIRD identity,
         // not a node type at all (this service is invoked directly by
@@ -91,8 +96,10 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
         // guardrail-misattribution risk applies to ANY class sharing the
         // 'ai.llm.prompt' singleton.
         $this->app->when(FlowBuilderService::class)
-            ->needs(LlmClient::class)
-            ->give(fn (Container $app): LlmClient => $this->guardedLlmClient($app, 'ai.flow.builder'));
+            ->needs(CompletionClient::class)
+            ->give(fn (Container $app): CompletionClient => $this->guardedLlmClient($app, 'ai.flow.builder'));
+
+        $this->registerStructuredClient();
 
         // ONE shared PolicyEngine singleton across every AI-pack node making
         // an outbound call (currently LlmPromptNode via GuardedLlmClient
@@ -238,12 +245,36 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
     }
 
     /**
+     * Structured-output wiring for the decision/writing nodes. Every class is
+     * configurable; only the resolver and the meter have defaults — the
+     * client itself is bound only when the host names one, so a fresh install
+     * never makes a provider call it was not configured for.
+     */
+    private function registerStructuredClient(): void
+    {
+        /** @var array<string, mixed> $config */
+        $config = (array) $this->app->make(ConfigRepository::class)->get('laravel-flow-ai.structured', []);
+
+        $client = $config['client'] ?? null;
+
+        if (is_string($client) && $client !== '') {
+            $this->app->bind(LlmClient::class, $client);
+        }
+
+        $resolver = $config['resolver'] ?? null;
+        $this->app->bind(LlmClientResolver::class, is_string($resolver) && $resolver !== '' ? $resolver : ContainerLlmClientResolver::class);
+
+        $meter = $config['usage_meter'] ?? null;
+        $this->app->bind(AiUsageMeter::class, is_string($meter) && $meter !== '' ? $meter : UnlimitedUsageMeter::class);
+    }
+
+    /**
      * Builds a fresh `AnthropicDriver` wrapped in a `GuardedLlmClient`
      * scoped to `$nodeType` — one instance per CALLING node type, never
      * shared, so each node's calls authorize/rate-limit under its own
      * identity (see the two callers' comments in `register()`).
      */
-    private function guardedLlmClient(Container $app, string $nodeType): LlmClient
+    private function guardedLlmClient(Container $app, string $nodeType): CompletionClient
     {
         /** @var array<string, mixed> $anthropicConfig */
         $anthropicConfig = (array) $app->make(ConfigRepository::class)->get('laravel-flow-ai.anthropic', []);

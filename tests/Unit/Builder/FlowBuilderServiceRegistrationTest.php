@@ -7,7 +7,7 @@ namespace Padosoft\LaravelFlowAI\Tests\Unit\Builder;
 use Orchestra\Testbench\TestCase;
 use Padosoft\LaravelFlow\LaravelFlowServiceProvider;
 use Padosoft\LaravelFlowAI\Builder\FlowBuilderService;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\LaravelFlowAIServiceProvider;
 use ReflectionClass;
 
@@ -31,7 +31,7 @@ final class FlowBuilderServiceRegistrationTest extends TestCase
         // docs/LESSON.md, F-PR6): sharing the 'ai.llm.prompt'-scoped
         // singleton here would let this service's calls authorize/rate-limit
         // under the WRONG identity.
-        $sharedPromptClient = $this->app->make(LlmClient::class);
+        $sharedPromptClient = $this->app->make(CompletionClient::class);
 
         $service = $this->app->make(FlowBuilderService::class);
         $clientProperty = (new ReflectionClass($service))->getProperty('client');

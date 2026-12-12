@@ -14,7 +14,7 @@ use JsonException;
 use Padosoft\LaravelFlow\Contracts\DefinitionRepository;
 use Padosoft\LaravelFlow\Graph\Exceptions\DefinitionSignatureException;
 use Padosoft\LaravelFlowAI\Console\Commands\AiBomCommand;
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Contracts\McpToolAuthorizer;
 use Padosoft\LaravelFlowAI\Mcp\Pinning\PinRegistry;
 use Padosoft\LaravelFlowAI\Mcp\Pinning\ToolPins;
@@ -167,8 +167,8 @@ final class AiBom
         $baseUrl = (string) ($anthropic['base_url'] ?? '');
 
         return [[
-            'binding' => LlmClient::class,
-            'resolvesTo' => $this->resolvedClass(LlmClient::class),
+            'binding' => CompletionClient::class,
+            'resolvesTo' => $this->resolvedClass(CompletionClient::class),
             'endpoint' => $baseUrl,
             'host' => is_string(parse_url($baseUrl, PHP_URL_HOST)) ? parse_url($baseUrl, PHP_URL_HOST) : null,
             'apiVersion' => (string) ($anthropic['api_version'] ?? ''),

@@ -50,13 +50,13 @@ php artisan vendor:publish --tag=laravel-flow-ai-config
 
 ## LLM client contract
 
-Every AI-pack node that talks to a language model depends on `Padosoft\LaravelFlowAI\Contracts\LlmClient`, never a concrete provider SDK directly:
+Every AI-pack node that talks to a language model depends on `Padosoft\LaravelFlowAI\Contracts\CompletionClient`, never a concrete provider SDK directly:
 
 ```php
-use Padosoft\LaravelFlowAI\Contracts\LlmClient;
+use Padosoft\LaravelFlowAI\Contracts\CompletionClient;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 
-$response = app(LlmClient::class)->complete(new LlmRequest(
+$response = app(CompletionClient::class)->complete(new LlmRequest(
     prompt: 'Summarize this run in one sentence.',
     model: 'claude-sonnet-5',
 ));
@@ -71,7 +71,7 @@ Pass `responseSchema` (a JSON Schema array) on `LlmRequest` to request structure
 
 ### Driver: one provider, or all of them
 
-The package binds `LlmClient` to `Padosoft\LaravelFlowAI\Llm\AnthropicDriver` by default — one
+The package binds `CompletionClient` to `Padosoft\LaravelFlowAI\Llm\AnthropicDriver` by default — one
 provider over its raw HTTP API, which is the right amount of machinery for one provider and the
 wrong amount for five.
 
@@ -86,20 +86,20 @@ nodes and gets you:
 | **Observability, free** | the run emits the 0.11 step and tool events, so [laravel-ai-finops](https://github.com/padosoft/laravel-ai-finops) meters a node's spend **per step** and [laravel-iam-agents](https://github.com/padosoft/laravel-iam-agents) stamps the run's invocation id onto the delegation context — with nothing added to this package |
 
 ```php
-$this->app->bind(LlmClient::class, fn () => new LaravelAiDriver(provider: 'anthropic'));
+$this->app->bind(CompletionClient::class, fn () => new LaravelAiDriver(provider: 'anthropic'));
 ```
 
 Two things it deliberately does not do. **Structured output is instructed, not provider-enforced**:
 `laravel/ai` takes a schema as Laravel JsonSchema *type objects*, not the raw JSON Schema array
 `LlmRequest::$responseSchema` carries, and translating one into the other for arbitrary schemas is a
 job with edge cases that would fail quietly — so the schema is stated in the instructions as a
-contract, and the caller parses the text, exactly as `LlmClient` already promises. When you need the
+contract, and the caller parses the text, exactly as `CompletionClient` already promises. When you need the
 provider itself to refuse a non-conforming answer, bind `AnthropicDriver`, which forces it through
 tool use. And **one step, never a loop**: a node is a completion, and leaving the step budget at the
 SDK default would let a prompt that happened to emit a tool call turn one node into a multi-step run
 the flow never authorised.
 
-The package binds `LlmClient` to `Padosoft\LaravelFlowAI\Llm\AnthropicDriver` by default. Swap the binding in your own service provider to point at a different implementation. `Padosoft\LaravelFlowAI\Llm\FakeDriver` — a deterministic, no-network driver constructed with a queue of canned `LlmResponse`s — is available for your own application's tests.
+The package binds `CompletionClient` to `Padosoft\LaravelFlowAI\Llm\AnthropicDriver` by default. Swap the binding in your own service provider to point at a different implementation. `Padosoft\LaravelFlowAI\Llm\FakeDriver` — a deterministic, no-network driver constructed with a queue of canned `LlmResponse`s — is available for your own application's tests.
 
 ## Delegated identity: agents that act on behalf of a user
 

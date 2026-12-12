@@ -15,7 +15,7 @@ use RuntimeException;
  * EXPLICITLY around the call site and map it to a {@see NodeResult::failed()}
  * immediately — never retried (a policy denial is an infra/permission
  * concern, not a data-shape one a retry loop could resolve) and never left
- * to escape uncaught, since a `LlmClient` consumer constructed directly
+ * to escape uncaught, since a `CompletionClient` consumer constructed directly
  * (bypassing the container / core's executor) has no outer catch to rely on.
  *
  * @api
