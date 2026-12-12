@@ -71,7 +71,6 @@ final class AiBom
     private const RELEVANT_PACKAGES = [
         'padosoft/laravel-flow-ai',
         'padosoft/laravel-flow',
-        'padosoft/laravel-flow-studio',
         'padosoft/laravel-flow-admin',
         'laravel/ai',
         'padosoft/laravel-iam-agents',
