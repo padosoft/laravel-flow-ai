@@ -40,6 +40,7 @@ use Padosoft\LaravelFlowAI\Mcp\Pinning\PinRegistry;
 use Padosoft\LaravelFlowAI\Mcp\Pinning\ToolPins;
 use Padosoft\LaravelFlowAI\Mcp\Transport\McpTransportFactory;
 use Padosoft\LaravelFlowAI\Mcp\Transport\StdioMcpTransportFactory;
+use Padosoft\LaravelFlowAI\Nodes\AiDecideNode;
 use Padosoft\LaravelFlowAI\Nodes\BoundedAgentNode;
 use Padosoft\LaravelFlowAI\Nodes\LlmPromptNode;
 use Padosoft\LaravelFlowAI\Nodes\McpClientNode;
@@ -60,6 +61,7 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
         LlmPromptNode::class,
         McpClientNode::class,
         BoundedAgentNode::class,
+        AiDecideNode::class,
     ];
 
     public function register(): void
@@ -266,6 +268,26 @@ final class LaravelFlowAIServiceProvider extends ServiceProvider
 
         $meter = $config['usage_meter'] ?? null;
         $this->app->bind(AiUsageMeter::class, is_string($meter) && $meter !== '' ? $meter : UnlimitedUsageMeter::class);
+
+        // The structured nodes read their own config section plus the shared
+        // queue, at construction time (never cached in the provider), so a
+        // host changing config at runtime is honoured.
+        foreach ([AiDecideNode::class => 'decide'] as $node => $section) {
+            $this->app->when($node)
+                ->needs('$config')
+                ->give(fn (Container $app): array => $this->structuredNodeConfig($app, $section));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function structuredNodeConfig(Container $app, string $section): array
+    {
+        $config = $app->make(ConfigRepository::class);
+
+        return ['queue' => $config->get('laravel-flow-ai.structured.queue')]
+            + (array) $config->get('laravel-flow-ai.'.$section, []);
     }
 
     /**
