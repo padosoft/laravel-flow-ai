@@ -11,7 +11,7 @@
 
 ## What it will provide
 
-- **Decision and writing nodes** — `ai.decide` (exits `si` / `no` / `non_deciso`, never `si` on an error), `ai.scrivi` and `ai.riassumi`, on a structured-output client resolved per tenant, with a host-owned quota meter.
+- **Decision and writing nodes** — `ai.decide` (exits `si` / `no` / `non_deciso`, never `si` on an error), `ai.scrivi`, `ai.riassumi` and `ai.analizza` (analysis into an object of a declared schema), on a structured-output client resolved per tenant, with a host-owned quota meter.
 - **LLM node** — provider-agnostic prompt nodes with structured output validated against typed ports (schema-violation auto-retry), token/cost tracked into business impact.
 - **MCP client node** — call external MCP tools as graph nodes.
 - **MCP server (flow-as-tool)** — expose published flows as MCP tools (typed ports → JSON Schema); approval gates pause the calling agent for human sign-off. Disabled by default, per-flow opt-in.
@@ -72,6 +72,38 @@ exception or an answer outside the schema all take `non_deciso`, with the error 
 All three run on dry runs too (no side effects of their own, but the call is real and counts against
 the quota), implement core's `DeclaresTimeout` and, with `laravel-flow-ai.structured.queue` set,
 `DeclaresQueue`.
+
+### `ai.analizza`: analysis into a declared object
+
+`ai.analizza` asks a model to analyse the listed `fields` and answer with an object of a shape the
+author declares.
+
+| Input | Meaning |
+|---|---|
+| `prompt` | what to analyse (≤ `analyze.max_prompt_chars`, default 1000) |
+| `fields` | dotted paths read from `in`, or from the run input when `in` is not wired (only these reach the model) |
+| `schema` | the declared output schema (below) |
+| `timeout` | seconds, default 20, capped at `analyze.max_timeout_seconds` (60) |
+| `model` | `economico` (default) \| `principale` |
+| `in` | Json to read the `fields` from |
+
+Exits: `ok` → `{dati, modello}` (`dati` is the validated object), `non_riuscito` → `{dati: null, motivo}`.
+
+The declared schema is `{type: 'object', properties, required?}` with at most `analyze.max_properties`
+(default 12) properties named `^[a-z][a-z0-9_]{0,39}$`. A property is `string` (optional `maxLength`, at most
+2000, or an `enum` of at most 20 strings), `number`, `integer`, `boolean`, or an `array` (optional `maxItems`,
+at most 100) of `string` / `number` / `integer` or of flat objects with the scalar types above (one level of
+nesting); each may carry a `description`. The schema is checked on **every** run with
+`Support\OutputSchema::errorsFor()`: an invalid one fails the node with a `NodeInputValidationException`
+(violations under `schema`). The model receives it with `additionalProperties: false` and every property
+`required`; its answer is checked with `OutputSchema::validate()` (errors never contain values) and texts are
+cut to their `maxLength` (2000 when none).
+
+Like `ai.decide`, run-time problems never fail the node: quota denied, no client, timeout, provider error, an
+exception or an answer outside the schema all take `non_riuscito` with the code as `motivo` (`quota`,
+`unavailable`, `timeout`, `provider_error`, `invalid_response`). It runs on dry runs too (the call is real and
+counts against the quota) and implements `DeclaresTimeout` / `DeclaresQueue`. Config:
+`laravel-flow-ai.analyze.{max_prompt_chars, default_timeout, max_timeout_seconds, max_properties, instructions}`.
 
 ### The client, per tenant
 

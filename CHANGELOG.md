@@ -4,6 +4,16 @@ All notable changes to `padosoft/laravel-flow-ai` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). From v1.0.0, SemVer applies to source classes annotated `@api`; `@internal` classes may change in any release.
 
+## [2.1.0] — 2026-12-20
+
+Additive release; requires `padosoft/laravel-flow` ^3.0, nothing from 3.1.
+
+### Added
+
+- **`ai.analizza` node (`Nodes\AiAnalyzeNode`, `@api`)** — analyses the declared `fields` and answers with an object of a declared `schema`. Inputs `prompt`, `fields`, `schema`, `timeout`, `model`, `in`; exits `ok` → `{dati, modello}` and `non_riuscito` → `{dati: null, motivo}`. Every run-time failure (quota, unavailable, timeout, provider error, exception, answer outside the schema) takes `non_riuscito` with the code; an invalid declared schema fails the node with `NodeInputValidationException`. Runs on dry runs too.
+- **`Support\OutputSchema` (`@api`)** — `errorsFor()`, `forModel()`, `validate()`, `normalize()` for the closed schema subset the node accepts (objects of at most 12 properties: string with `maxLength`/`enum`, number, integer, boolean, arrays of scalars or of flat objects).
+- Config `analyze.{max_prompt_chars, default_timeout, max_timeout_seconds, max_properties, instructions}`.
+
 ## [2.0.0] — 2026-12-12
 
 Part of the Laravel Flow 3.0 suite. Breaking release: no compatibility shims; see [UPGRADE.md](UPGRADE.md).

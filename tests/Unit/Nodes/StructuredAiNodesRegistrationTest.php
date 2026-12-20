@@ -14,6 +14,7 @@ use Padosoft\LaravelFlowAI\Contracts\LlmClientResolver;
 use Padosoft\LaravelFlowAI\LaravelFlowAIServiceProvider;
 use Padosoft\LaravelFlowAI\Llm\FakeStructuredClient;
 use Padosoft\LaravelFlowAI\LlmResult;
+use Padosoft\LaravelFlowAI\Nodes\AiAnalyzeNode;
 use Padosoft\LaravelFlowAI\Nodes\AiDecideNode;
 use Padosoft\LaravelFlowAI\Nodes\AiSummarizeNode;
 use Padosoft\LaravelFlowAI\Nodes\AiWriteNode;
@@ -89,5 +90,45 @@ final class StructuredAiNodesRegistrationTest extends TestCase
         $this->assertSame(9, $client->calls()[0]['timeout']);
         $this->assertSame(50, $client->calls()[0]['schema']['properties']['testo']['maxLength']);
         $this->assertSame(14, $node->timeoutSeconds());
+    }
+
+    public function test_ai_analizza_is_in_the_catalog_with_its_two_exits(): void
+    {
+        $definition = $this->app->make(NodeRegistry::class)->get('ai.analizza');
+
+        $this->assertSame(AiAnalyzeNode::class, $definition->handlerClass);
+        $this->assertSame('ai', $definition->category);
+        $this->assertSame(['ok', 'non_riuscito'], array_map(static fn ($port) => $port->key, $definition->outputs));
+        $this->assertSame(
+            ['prompt', 'fields', 'schema', 'timeout', 'model', 'in'],
+            array_map(static fn ($port) => $port->key, $definition->inputs),
+        );
+    }
+
+    public function test_ai_analizza_reads_its_config(): void
+    {
+        config([
+            'laravel-flow-ai.analyze.default_timeout' => 6,
+            'laravel-flow-ai.analyze.max_timeout_seconds' => 12,
+            'laravel-flow-ai.analyze.instructions' => 'Host instructions',
+            'laravel-flow-ai.structured.queue' => 'procedure-ai',
+        ]);
+        $client = new FakeStructuredClient([new LlmResult(true, ['a' => 'x'], null, 1, 1, 'm')]);
+        $meter = new RecordingUsageMeter;
+        $this->app->instance(LlmClientResolver::class, new RecordingResolver($client));
+        $this->app->instance(AiUsageMeter::class, $meter);
+
+        $node = $this->app->make(AiAnalyzeNode::class);
+        $result = $node->execute(new NodeContext('run-1', 'def', 'n1', [
+            'prompt' => 'analizza',
+            'schema' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string']]],
+        ]));
+
+        $this->assertSame(['ok'], $result->activePorts);
+        $this->assertSame('procedure-ai', $node->queue());
+        $this->assertSame(6, $client->calls()[0]['timeout']);
+        $this->assertSame('Host instructions', $client->calls()[0]['instructions']);
+        $this->assertSame(17, $node->timeoutSeconds());
+        $this->assertCount(1, $meter->records);
     }
 }

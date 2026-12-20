@@ -76,12 +76,14 @@ final class ServiceProviderTest extends TestCase
             'decide.max_prompt_chars', 'decide.default_timeout_seconds', 'decide.max_timeout_seconds', 'decide.instructions',
             'write.max_prompt_chars', 'write.default_max_chars', 'write.timeout_seconds', 'write.instructions',
             'summarize.default_max_chars', 'summarize.timeout_seconds', 'summarize.instructions',
+            'analyze.max_prompt_chars', 'analyze.default_timeout', 'analyze.max_timeout_seconds', 'analyze.max_properties', 'analyze.instructions',
         ] as $key) {
             $this->assertTrue(Arr::has(config('laravel-flow-ai'), $key), "laravel-flow-ai.{$key} is missing");
         }
 
         $this->assertSame(1000, config('laravel-flow-ai.decide.max_prompt_chars'));
         $this->assertSame(20, config('laravel-flow-ai.decide.default_timeout_seconds'));
+        $this->assertSame(12, config('laravel-flow-ai.analyze.max_properties'));
         $this->assertSame(1000, config('laravel-flow-ai.write.default_max_chars'));
         $this->assertSame(30, config('laravel-flow-ai.write.timeout_seconds'));
     }

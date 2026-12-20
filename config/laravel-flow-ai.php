@@ -167,7 +167,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Structured AI calls (ai.decide, ai.scrivi, ai.riassumi)
+    | Structured AI calls (ai.decide, ai.scrivi, ai.riassumi, ai.analizza)
     |--------------------------------------------------------------------------
     |
     | client: class bound as Contracts\LlmClient (null = nothing bound; the
@@ -191,7 +191,7 @@ return [
         ],
         // Queue for the AI nodes' jobs on queued runs (null = the run's queue).
         // Give that queue's workers a --timeout above the nodes' deadlines
-        // (decide: max_timeout_seconds + 5; write/summarize: timeout_seconds + 5).
+        // (decide/analyze: max_timeout_seconds + 5; write/summarize: timeout_seconds + 5).
         'queue' => env('LARAVEL_FLOW_AI_QUEUE'),
     ],
 
@@ -223,6 +223,21 @@ return [
     'summarize' => [
         'default_max_chars' => 500,
         'timeout_seconds' => (int) env('LARAVEL_FLOW_AI_SUMMARIZE_TIMEOUT', 30),
+        'instructions' => null,
+    ],
+
+    /*
+    | ai.analizza: analysis of selected fields into an object of a declared
+    | schema; exits ok / non_riuscito.
+    | max_properties: most properties a declared schema may have.
+    | The per-node `timeout` is capped at max_timeout_seconds; the engine's
+    | own deadline for the node is max_timeout_seconds + 5.
+    */
+    'analyze' => [
+        'max_prompt_chars' => 1000,
+        'default_timeout' => (int) env('LARAVEL_FLOW_AI_ANALYZE_TIMEOUT', 20),
+        'max_timeout_seconds' => (int) env('LARAVEL_FLOW_AI_ANALYZE_MAX_TIMEOUT', 60),
+        'max_properties' => 12,
         'instructions' => null,
     ],
 
