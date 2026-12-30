@@ -7,6 +7,7 @@ namespace Padosoft\LaravelFlowAI\Nodes;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\DeclaresQueue;
 use Padosoft\LaravelFlow\Node\DeclaresTimeout;
 use Padosoft\LaravelFlow\Node\Exceptions\NodeInputValidationException;
@@ -37,6 +38,10 @@ use Padosoft\LaravelFlowAI\Nodes\Support\StructuredCall;
  * It also runs on a dry run: it has no side effect of its own, but the call
  * is real and counts against the quota.
  *
+ * The model call is an external effect: in embedded mode Flow runs this
+ * handler with no open store transaction (close, call, reopen, write the
+ * node row). An already-open host transaction refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -45,7 +50,7 @@ use Padosoft\LaravelFlowAI\Nodes\Support\StructuredCall;
     name: 'AI decide',
     description: 'Asks a model a yes/no question about selected fields; exits si, no or non_deciso.',
 )]
-final class AiDecideNode implements DeclaresQueue, DeclaresTimeout, FlowNodeHandler
+final class AiDecideNode implements DeclaresExternalEffects, DeclaresQueue, DeclaresTimeout, FlowNodeHandler
 {
     public const DECISIONE_SI = 'si';
 

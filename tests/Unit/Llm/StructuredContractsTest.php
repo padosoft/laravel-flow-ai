@@ -63,6 +63,7 @@ final class StructuredContractsTest extends TestCase
             inputs: [],
             executionContext: ['tenant' => 'acme', 'run_id' => 'host-owned'],
             metadata: ['automazione_id' => 7],
+            idempotencyKey: 'idem-1',
         );
 
         self::assertSame([
@@ -71,7 +72,23 @@ final class StructuredContractsTest extends TestCase
             'node_id' => 'decide',
             'definition' => 'automazione-1',
             'metadata' => ['automazione_id' => 7],
+            'idempotency_key' => 'idem-1',
         ], AiContext::from($context));
+    }
+
+    public function test_ai_context_lets_the_host_keep_its_own_idempotency_key(): void
+    {
+        $context = new NodeContext(
+            flowRunId: 'run-9',
+            definitionName: 'automazione-1',
+            nodeId: 'decide',
+            inputs: [],
+            executionContext: ['tenant' => 'acme', 'idempotency_key' => 'host-owned'],
+            idempotencyKey: 'engine-key',
+        );
+
+        self::assertSame('host-owned', AiContext::from($context)['idempotency_key']);
+        self::assertSame('acme', AiContext::from($context)['tenant']);
     }
 
     public function test_fake_structured_client_replays_script_and_records_calls(): void

@@ -400,6 +400,7 @@ final class AiAnalyzeNodeTest extends TestCase
             'node_id' => 'analizza',
             'definition' => 'procedura-1',
             'metadata' => ['procedura_id' => 9],
+            'idempotency_key' => '',
         ];
         self::assertSame([$expected], $this->resolver->contexts);
         self::assertSame([$expected], $this->meter->allowed);

@@ -10,6 +10,7 @@ use Padosoft\LaravelFlow\Contracts\PayloadRedactor;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\FlowNodeHandler;
 use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
@@ -60,6 +61,11 @@ use stdClass;
  * follow-up prompt is the ordinary summarise-then-refine chain, and it is
  * not where authority leaks.
  *
+ * The completion is an external effect: in embedded mode Flow runs this
+ * handler with no open store transaction. Schema-repair retries stay inside
+ * `execute()` and never sleep, so they cannot collide with the host-transaction
+ * refusal of a retry backoff. An already-open host transaction refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -67,7 +73,7 @@ use stdClass;
     category: 'ai',
     description: 'Templated LLM completion with structured JSON output and schema-violation self-repair.',
 )]
-final class LlmPromptNode implements FlowNodeHandler
+final class LlmPromptNode implements DeclaresExternalEffects, FlowNodeHandler
 {
     private const DEFAULT_MAX_ATTEMPTS = 3;
 
