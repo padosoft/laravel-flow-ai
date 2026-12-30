@@ -11,7 +11,9 @@ use Padosoft\LaravelFlowAI\LlmResult;
  * asked before every call (false = the node does not call the model and
  * reports the `quota` reason); `record()` is told about every call that was
  * actually made, successful or not. `$context` is the same array the
- * {@see LlmClientResolver} receives.
+ * {@see LlmClientResolver} receives, including the tenant keys from the
+ * host execution context and `idempotency_key` so a meter (or FinOps)
+ * can attribute spend and skip a duplicate record on retry.
  *
  * @api
  */

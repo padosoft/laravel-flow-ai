@@ -264,6 +264,7 @@ final class AiDecideNodeTest extends TestCase
             'node_id' => 'decide',
             'definition' => 'automazione-1',
             'metadata' => ['automazione_id' => 3],
+            'idempotency_key' => '',
         ];
         self::assertSame([$expected], $this->resolver->contexts);
         self::assertSame([$expected], $this->meter->allowed);

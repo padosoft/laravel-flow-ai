@@ -12,8 +12,9 @@ use Padosoft\LaravelFlowAI\Contracts\LlmClientResolver;
  * Builds the context array handed to {@see LlmClientResolver}
  * and {@see AiUsageMeter}: the host
  * execution context captured at dispatch (e.g. the tenant) plus the run
- * identity. Host keys always win — a host that already puts `run_id` in its
- * context keeps its own value.
+ * identity and the node's idempotency key. Host keys always win — a host
+ * that already puts `run_id` or `idempotency_key` in its context keeps its
+ * own value.
  *
  * @api
  */
@@ -29,6 +30,7 @@ final class AiContext
             'node_id' => $c->nodeId,
             'definition' => $c->definitionName,
             'metadata' => $c->metadata,
+            'idempotency_key' => $c->idempotencyKey,
         ];
     }
 }

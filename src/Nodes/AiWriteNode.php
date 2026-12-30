@@ -7,6 +7,7 @@ namespace Padosoft\LaravelFlowAI\Nodes;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\DeclaresQueue;
 use Padosoft\LaravelFlow\Node\DeclaresTimeout;
 use Padosoft\LaravelFlow\Node\Exceptions\NodeInputValidationException;
@@ -31,6 +32,10 @@ use Padosoft\LaravelFlowAI\Nodes\Support\TextGeneration;
  * provider error or an invalid answer fail the node with
  * {@see AiWriteFailedException}.
  *
+ * The model call is an external effect: in embedded mode Flow runs this
+ * handler with no open store transaction. An already-open host transaction
+ * refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -39,7 +44,7 @@ use Padosoft\LaravelFlowAI\Nodes\Support\TextGeneration;
     name: 'AI write',
     description: 'Writes a short text from an instruction and selected fields.',
 )]
-final class AiWriteNode implements DeclaresQueue, DeclaresTimeout, FlowNodeHandler
+final class AiWriteNode implements DeclaresExternalEffects, DeclaresQueue, DeclaresTimeout, FlowNodeHandler
 {
     private const DEFAULT_INSTRUCTIONS = 'You write short texts for an automated workflow. '
         .'Follow the request, use only the data provided, never invent facts, '

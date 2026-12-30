@@ -45,6 +45,10 @@ jobs:
         working-directory: laravel-flow-ai
         run: composer update --prefer-dist --no-interaction --no-progress
 
+      - name: Pin laravel-flow 3.2
+        working-directory: laravel-flow-ai
+        run: composer require padosoft/laravel-flow:3.2.0 --prefer-dist --no-interaction --no-progress --update-with-dependencies
+
       - name: Run Pint (style check)
         working-directory: laravel-flow-ai
         run: composer format:test

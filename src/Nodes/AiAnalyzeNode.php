@@ -7,6 +7,7 @@ namespace Padosoft\LaravelFlowAI\Nodes;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\DeclaresQueue;
 use Padosoft\LaravelFlow\Node\DeclaresTimeout;
 use Padosoft\LaravelFlow\Node\Exceptions\NodeInputValidationException;
@@ -42,6 +43,10 @@ use Padosoft\LaravelFlowAI\Support\OutputSchema;
  * It also runs on a dry run: it has no side effect of its own, but the call
  * is real and counts against the quota.
  *
+ * The model call is an external effect: in embedded mode Flow runs this
+ * handler with no open store transaction. An already-open host transaction
+ * refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -50,7 +55,7 @@ use Padosoft\LaravelFlowAI\Support\OutputSchema;
     name: 'AI analyze',
     description: 'Asks a model to analyse selected fields and answer with an object of a declared schema; exits ok or non_riuscito.',
 )]
-final class AiAnalyzeNode implements DeclaresQueue, DeclaresTimeout, FlowNodeHandler
+final class AiAnalyzeNode implements DeclaresExternalEffects, DeclaresQueue, DeclaresTimeout, FlowNodeHandler
 {
     public const OK = 'ok';
 

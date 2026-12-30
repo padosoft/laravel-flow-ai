@@ -8,6 +8,7 @@ use Padosoft\LaravelFlow\Contracts\PayloadRedactor;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\FlowNodeHandler;
 use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
@@ -73,6 +74,10 @@ use Padosoft\LaravelFlowAI\Mcp\Transport\McpTransportFactory;
  * Honors `$context->dryRun`: a dry run never spawns a process, returning
  * `NodeResult::dryRunSkipped()` instead.
  *
+ * Spawning the MCP server and calling the tool is an external effect: in
+ * embedded mode Flow runs this handler with no open store transaction. An
+ * already-open host transaction refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -80,7 +85,7 @@ use Padosoft\LaravelFlowAI\Mcp\Transport\McpTransportFactory;
     category: 'ai',
     description: 'Calls a tool on an MCP server over stdio.',
 )]
-final class McpClientNode implements FlowNodeHandler
+final class McpClientNode implements DeclaresExternalEffects, FlowNodeHandler
 {
     #[Input(type: PortType::Text, required: true, requiresTrusted: true)]
     public string $command = '';

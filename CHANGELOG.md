@@ -4,6 +4,19 @@ All notable changes to `padosoft/laravel-flow-ai` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). From v1.0.0, SemVer applies to source classes annotated `@api`; `@internal` classes may change in any release.
 
+## [2.2.0] — 2026-12-30
+
+Additive release for laravel-flow 3.2 embedded mode. Owned-store hosts keep the 2.1 behaviour.
+
+### Added
+
+- **`DeclaresExternalEffects` on every outbound node** — `ai.decide`, `ai.scrivi`, `ai.riassumi`, `ai.analizza`, `ai.llm.prompt`, `ai.mcp.tool` and `ai.agent.bounded`. In embedded mode Flow runs the handler with no open store transaction, then reopens and writes the node row. An already-open host transaction refuses the call. None of these handlers declare `#[Retry]`; schema-repair retries on `ai.llm.prompt` stay in-process and never sleep, so they cannot collide with the 3.2 refusal of a retry backoff or an inline sleep while the host transaction is open.
+- **`idempotency_key` on `Support\AiContext`** — the structured resolver and usage meter now receive the node's idempotency key together with the host execution context (tenant). Host keys still win. A FinOps meter can attribute spend per tenant and skip a duplicate record on retry.
+
+### Changed
+
+- Requires `padosoft/laravel-flow` `^3.2` for `Node\DeclaresExternalEffects`.
+
 ## [2.1.0] — 2026-12-20
 
 Additive release; requires `padosoft/laravel-flow` ^3.0, nothing from 3.1.

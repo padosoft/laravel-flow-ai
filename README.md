@@ -7,7 +7,7 @@
 
 ## Status
 
-**2.0** — the agentic AI layer of the **Laravel Flow 3.0** suite; the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^3.0`. Coming from 1.x? Read [UPGRADE.md](UPGRADE.md).
+**2.2** — the agentic AI layer of the **Laravel Flow 3.2** suite; the `@api` surface is covered by SemVer. Requires [padosoft/laravel-flow](https://github.com/padosoft/laravel-flow) `^3.2`. Coming from 1.x? Read [UPGRADE.md](UPGRADE.md).
 
 ## What it will provide
 
@@ -25,7 +25,7 @@
 
 - PHP `^8.5`
 - Laravel `^13.0`
-- `padosoft/laravel-flow` `^3.0`
+- `padosoft/laravel-flow` `^3.2`
 - optional: `laravel/ai` `^1.0` for the reference drivers `LaravelAiClient` / `LaravelAiDriver`
 
 ## Installation
@@ -34,7 +34,7 @@
 composer require padosoft/laravel-flow-ai
 ```
 
-Requires [`padosoft/laravel-flow`](https://github.com/padosoft/laravel-flow) `^3.0`, which Composer resolves from Packagist automatically.
+Requires [`padosoft/laravel-flow`](https://github.com/padosoft/laravel-flow) `^3.2`, which Composer resolves from Packagist automatically.
 
 ## Configuration
 
@@ -71,7 +71,10 @@ exception or an answer outside the schema all take `non_deciso`, with the error 
 `ai.riassumi` fail the node with `Nodes\Exceptions\AiWriteFailedException` (`$reason` = the code).
 All three run on dry runs too (no side effects of their own, but the call is real and counts against
 the quota), implement core's `DeclaresTimeout` and, with `laravel-flow-ai.structured.queue` set,
-`DeclaresQueue`.
+`DeclaresQueue`. Every node in this package that calls a model or an MCP server also implements
+`DeclaresExternalEffects`: in laravel-flow 3.2 embedded mode the call runs with no open store
+transaction (close, call, reopen, write the node row). An already-open host transaction refuses
+the call. Owned mode is unchanged.
 
 ### `ai.analizza`: analysis into a declared object
 
@@ -102,7 +105,8 @@ cut to their `maxLength` (2000 when none).
 Like `ai.decide`, run-time problems never fail the node: quota denied, no client, timeout, provider error, an
 exception or an answer outside the schema all take `non_riuscito` with the code as `motivo` (`quota`,
 `unavailable`, `timeout`, `provider_error`, `invalid_response`). It runs on dry runs too (the call is real and
-counts against the quota) and implements `DeclaresTimeout` / `DeclaresQueue`. Config:
+counts against the quota), implements `DeclaresTimeout` / `DeclaresQueue` and, like every other
+outbound node here, `DeclaresExternalEffects`. Config:
 `laravel-flow-ai.analyze.{max_prompt_chars, default_timeout, max_timeout_seconds, max_properties, instructions}`.
 
 ### The client, per tenant
@@ -122,7 +126,10 @@ interface AiUsageMeter {
 ```
 
 `$context` is the run's host context (what core's `ExecutionContextResolver::capture()` returned,
-e.g. `['tenant' => 'acme']`) plus `run_id`, `node_id`, `definition` and `metadata`; host keys win.
+e.g. `['tenant' => 'acme']`) plus `run_id`, `node_id`, `definition`, `metadata` and
+`idempotency_key` (stable for this node across the original run and every retry); host keys win.
+A FinOps meter uses the tenant keys to attribute spend and `idempotency_key` to skip a duplicate
+record when a retry repeats the node.
 A multi-tenant host resolves a client per tenant and meters usage per tenant:
 
 ```php

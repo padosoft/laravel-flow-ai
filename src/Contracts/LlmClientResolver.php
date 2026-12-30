@@ -11,7 +11,7 @@ use Padosoft\LaravelFlowAI\Support\AiContext;
  * example the tenant's own provider key, or a cheaper model for a given
  * customer. `$context` is {@see AiContext::from()}:
  * the host execution context (e.g. `['tenant' => 'acme']`) plus `run_id`,
- * `node_id`, `definition` and `metadata`.
+ * `node_id`, `definition`, `metadata` and `idempotency_key`.
  *
  * @api
  */

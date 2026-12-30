@@ -10,6 +10,7 @@ use Padosoft\LaravelFlow\Contracts\PayloadRedactor;
 use Padosoft\LaravelFlow\Node\Attributes\FlowNode;
 use Padosoft\LaravelFlow\Node\Attributes\Input;
 use Padosoft\LaravelFlow\Node\Attributes\Output;
+use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\FlowNodeHandler;
 use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlow\Node\NodeResult;
@@ -74,6 +75,10 @@ use stdClass;
  * analysis fixes what the GRAPH may connect, the allowlist fixes what the
  * LOOP may reach. Neither substitutes for the other.
  *
+ * The LLM+tools loop is an external effect: in embedded mode Flow runs this
+ * handler with no open store transaction. An already-open host transaction
+ * refuses the call.
+ *
  * @api
  */
 #[FlowNode(
@@ -81,7 +86,7 @@ use stdClass;
     category: 'ai',
     description: 'LLM+tools loop bounded by token/cost/iteration budgets, a tool allowlist, and an approval escape hatch.',
 )]
-final class BoundedAgentNode implements FlowNodeHandler
+final class BoundedAgentNode implements DeclaresExternalEffects, FlowNodeHandler
 {
     private const DEFAULT_MAX_ITERATIONS = 5;
 

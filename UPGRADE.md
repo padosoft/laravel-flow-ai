@@ -1,5 +1,14 @@
 # Upgrade guide
 
+## 2.1 → 2.2
+
+2.2 requires `padosoft/laravel-flow` `^3.2`. laravel-flow 3.2 is additive: owned-store hosts need no migration change.
+
+- Every outbound AI / MCP node now implements `Node\DeclaresExternalEffects`. In **owned** mode the executor ignores that marker and the 2.1 behaviour stays. In **embedded** mode the model or MCP call runs with no open store transaction; an already-open host transaction refuses the call. Close the host transaction, run the graph (or the queued node), then reopen.
+- Do not put a retry `backoff` greater than zero on these nodes while a host transaction is open: laravel-flow 3.2 refuses that sleep. The nodes themselves declare no `#[Retry]` and do not sleep.
+- `Support\AiContext` now includes `idempotency_key`. A custom `LlmClientResolver` or `AiUsageMeter` that type-hints the array keeps working; meters that record FinOps spend should key on tenant plus `idempotency_key`.
+- Bind `ExecutionContextResolver` so `capture()` includes the tenant (`tenant` or `org_id`). The structured nodes already forwarded that context; 3.2 jobs also carry the tenant onto the stamp.
+
 ## 1.x → 2.0
 
 2.0 is part of the Laravel Flow 3.0 suite. There are no compatibility shims: every change below needs
@@ -59,4 +68,4 @@ constructor (`reasoning`, `replayBlocks`).
 
 ## Depending on the released core
 
-`padosoft/laravel-flow` `^3.0` resolves from Packagist like any other dependency.
+`padosoft/laravel-flow` `^3.2` resolves from Packagist like any other dependency.
