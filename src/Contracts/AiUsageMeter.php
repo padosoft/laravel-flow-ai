@@ -13,7 +13,11 @@ use Padosoft\LaravelFlowAI\LlmResult;
  * actually made, successful or not. `$context` is the same array the
  * {@see LlmClientResolver} receives, including the tenant keys from the
  * host execution context and `idempotency_key` so a meter (or FinOps)
- * can attribute spend and skip a duplicate record on retry.
+ * can attribute spend and correlate retries. Each retry calls the model
+ * again and must be counted; the key is not a spend-deduplication token.
+ * In embedded mode with row security the meter runs outside the store
+ * transaction: a custom meter that writes to the database must open its
+ * own transaction and set the tenant (for example `SET LOCAL`) first.
  *
  * @api
  */

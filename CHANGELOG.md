@@ -11,7 +11,8 @@ Additive release for laravel-flow 3.2 embedded mode. Owned-store hosts keep the 
 ### Added
 
 - **`DeclaresExternalEffects` on every outbound node** — `ai.decide`, `ai.scrivi`, `ai.riassumi`, `ai.analizza`, `ai.llm.prompt`, `ai.mcp.tool` and `ai.agent.bounded`. In embedded mode Flow runs the handler with no open store transaction, then reopens and writes the node row. An already-open host transaction refuses the call. None of these handlers declare `#[Retry]`; schema-repair retries on `ai.llm.prompt` stay in-process and never sleep, so they cannot collide with the 3.2 refusal of a retry backoff or an inline sleep while the host transaction is open.
-- **`idempotency_key` on `Support\AiContext`** — the structured resolver and usage meter now receive the node's idempotency key together with the host execution context (tenant). Host keys still win. A FinOps meter can attribute spend per tenant and skip a duplicate record on retry.
+- **`idempotency_key` on `Support\AiContext`** — the structured resolver and usage meter now receive the node's idempotency key together with the host execution context (tenant). Host keys still win. A FinOps meter can attribute spend per tenant and correlate retries of the same node. Each retry calls the model again and must be counted; the key is not used to discard duplicate spend.
+- **Embedded meter writes under RLS** — `AiUsageMeter` runs outside the store transaction. A custom meter that writes to the database must open its own transaction and set the tenant (for example `SET LOCAL`) first.
 
 ### Changed
 

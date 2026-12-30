@@ -128,8 +128,15 @@ interface AiUsageMeter {
 `$context` is the run's host context (what core's `ExecutionContextResolver::capture()` returned,
 e.g. `['tenant' => 'acme']`) plus `run_id`, `node_id`, `definition`, `metadata` and
 `idempotency_key` (stable for this node across the original run and every retry); host keys win.
-A FinOps meter uses the tenant keys to attribute spend and `idempotency_key` to skip a duplicate
-record when a retry repeats the node.
+A FinOps meter uses the tenant keys to attribute spend and `idempotency_key` to correlate the
+attempts of the same node. Each retry calls the model again and must be counted: the key is not
+a token for discarding duplicate spend.
+
+In embedded mode the meter runs outside the store transaction. Under PostgreSQL row security a
+custom `AiUsageMeter` that writes to the database must open its own transaction and set the
+tenant first (for example `SET LOCAL`), because Flow has already closed the host transaction
+around the model call.
+
 A multi-tenant host resolves a client per tenant and meters usage per tenant:
 
 ```php

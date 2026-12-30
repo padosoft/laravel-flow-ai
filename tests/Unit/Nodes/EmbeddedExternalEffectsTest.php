@@ -12,13 +12,13 @@ use Padosoft\LaravelFlow\Contracts\FlowStore;
 use Padosoft\LaravelFlow\Contracts\TenantStamp;
 use Padosoft\LaravelFlow\Embedded\ArrayTenantStamp;
 use Padosoft\LaravelFlow\Exceptions\FlowExecutionException;
+use Padosoft\LaravelFlow\Executor\Attributes\Retry;
 use Padosoft\LaravelFlow\Executor\State\RunState;
 use Padosoft\LaravelFlow\FlowEngine;
 use Padosoft\LaravelFlow\FlowExecutionOptions;
 use Padosoft\LaravelFlow\Graph\GraphDefinition;
 use Padosoft\LaravelFlow\Graph\GraphNode;
 use Padosoft\LaravelFlow\LaravelFlowServiceProvider;
-use Padosoft\LaravelFlow\Node\Attributes\Retry;
 use Padosoft\LaravelFlow\Node\DeclaresExternalEffects;
 use Padosoft\LaravelFlow\Node\NodeContext;
 use Padosoft\LaravelFlowAI\Contracts\AiUsageMeter;
@@ -30,6 +30,10 @@ use Padosoft\LaravelFlowAI\Llm\FakeDriver;
 use Padosoft\LaravelFlowAI\Llm\LlmRequest;
 use Padosoft\LaravelFlowAI\Llm\LlmResponse;
 use Padosoft\LaravelFlowAI\LlmResult;
+use Padosoft\LaravelFlowAI\Mcp\Transport\FakeMcpTransport;
+use Padosoft\LaravelFlowAI\Mcp\Transport\FakeMcpTransportFactory;
+use Padosoft\LaravelFlowAI\Mcp\Transport\McpTransport;
+use Padosoft\LaravelFlowAI\Mcp\Transport\McpTransportFactory;
 use Padosoft\LaravelFlowAI\Nodes\AiAnalyzeNode;
 use Padosoft\LaravelFlowAI\Nodes\AiDecideNode;
 use Padosoft\LaravelFlowAI\Nodes\AiSummarizeNode;
@@ -114,6 +118,7 @@ final class EmbeddedExternalEffectsTest extends TestCase
                 class_implements($handler) ?: [],
                 "[{$handler}] calls a model or a remote server and must declare external effects.",
             );
+            $this->assertTrue(class_exists(Retry::class), 'Retry must resolve to the executor attribute, otherwise this assertion is vacuous.');
             $this->assertSame(
                 [],
                 (new ReflectionClass($handler))->getAttributes(Retry::class),
@@ -167,6 +172,33 @@ final class EmbeddedExternalEffectsTest extends TestCase
 
         $this->assertSame(RunState::Succeeded, $result->state);
         $this->assertSame([0], $driver->transactionLevels);
+    }
+
+    public function test_embedded_mcp_tool_calls_the_server_outside_the_store_transaction(): void
+    {
+        $transport = new FakeMcpTransport;
+        $transport->queueResult('initialize', []);
+        $transport->queueResult('tools/call', ['content' => [['type' => 'text', 'text' => '8']], 'isError' => false]);
+        $factory = new TransactionWatchingMcpTransportFactory(new FakeMcpTransportFactory($transport));
+        $this->app->instance(McpTransportFactory::class, $factory);
+        $this->app->forgetInstance(McpClientNode::class);
+        $this->app->forgetInstance(FlowEngine::class);
+
+        $graph = new GraphDefinition(
+            [new GraphNode('mcp', 'ai.mcp.tool', [
+                'command' => 'npx',
+                'args' => ['-y', 'calculator-mcp-server'],
+                'tool' => 'add',
+                'arguments' => ['a' => 5, 'b' => 3],
+            ])],
+            [],
+        );
+
+        $result = $this->engine()->runGraph($graph, ['org_id' => 'acme']);
+
+        $this->assertSame(RunState::Succeeded, $result->state);
+        $this->assertNotSame([], $factory->transactionLevels);
+        $this->assertSame([0], array_values(array_unique($factory->transactionLevels)));
     }
 
     public function test_owned_mode_still_runs_ai_decide_without_embedded_refusals(): void
@@ -291,5 +323,52 @@ final class TransactionWatchingCompletionClient implements CompletionClient
         }
 
         return $next;
+    }
+}
+
+/**
+ * @internal
+ */
+final class TransactionWatchingMcpTransportFactory implements McpTransportFactory
+{
+    /** @var list<int> */
+    public array $transactionLevels = [];
+
+    public function __construct(private readonly FakeMcpTransportFactory $inner) {}
+
+    public function stdio(string $command, array $args, array $env = []): McpTransport
+    {
+        $this->transactionLevels[] = DB::connection('testing')->transactionLevel();
+
+        return new TransactionWatchingMcpTransport($this->inner->stdio($command, $args, $env), $this);
+    }
+}
+
+/**
+ * @internal
+ */
+final class TransactionWatchingMcpTransport implements McpTransport
+{
+    public function __construct(
+        private readonly McpTransport $inner,
+        private readonly TransactionWatchingMcpTransportFactory $factory,
+    ) {}
+
+    public function request(string $method, array $params = []): array
+    {
+        $this->factory->transactionLevels[] = DB::connection('testing')->transactionLevel();
+
+        return $this->inner->request($method, $params);
+    }
+
+    public function notify(string $method, array $params = []): void
+    {
+        $this->factory->transactionLevels[] = DB::connection('testing')->transactionLevel();
+        $this->inner->notify($method, $params);
+    }
+
+    public function close(): void
+    {
+        $this->inner->close();
     }
 }
